@@ -111,6 +111,8 @@
   <data name="Chart_Summary" xml:space="preserve"><value>Навантаження на виході BACKUP за {0}: мін. {1} · середнє {2} · макс. {3}.</value></data>
   <data name="Chart_Legend" xml:space="preserve"><value>Верхня смуга — навантаження, повна висота — {0}; нижня — заряд, від {1} до {2}. Час роботи від батареї виділено фоном.</value></data>
   <data name="Chart_NoSamples" xml:space="preserve"><value>За {0} замірів ще немає.</value></data>
+  <data name="Chart_LoadAxis" xml:space="preserve"><value>Навантаження на виході BACKUP, Вт</value></data>
+  <data name="Chart_ChargeAxis" xml:space="preserve"><value>Заряд, %</value></data>
 
   <data name="Alert_LowChargeRow" xml:space="preserve"><value>Низький заряд (поріг {0})</value></data>
   <data name="Alert_CriticalChargeRow" xml:space="preserve"><value>Критично низький заряд (поріг {0})</value></data>
@@ -261,8 +263,6 @@
   <data name="Details_Title" xml:space="preserve"><value>Marstek Overlay — деталі</value></data>
   <data name="Details_Outages" xml:space="preserve"><value>Відключення</value></data>
   <data name="Details_Charts" xml:space="preserve"><value>Графіки</value></data>
-  <data name="Details_LoadAxis" xml:space="preserve"><value>Навантаження на виході BACKUP, Вт</value></data>
-  <data name="Details_ChargeAxis" xml:space="preserve"><value>Заряд, %</value></data>
   <data name="Details_BatteryAxis" xml:space="preserve"><value>Потужність батареї, Вт: заряджання — вище нуля, розряд — нижче</value></data>
   <data name="Details_ChartMoment" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Details_ChartLoad" xml:space="preserve"><value>навантаження {0}</value></data>

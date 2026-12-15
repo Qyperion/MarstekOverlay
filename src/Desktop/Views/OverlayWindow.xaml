@@ -1,4 +1,4 @@
-<Window x:Class="MarstekOverlay.Desktop.Views.OverlayWindow"
+﻿<Window x:Class="MarstekOverlay.Desktop.Views.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:MarstekOverlay.Desktop.Controls"
@@ -153,9 +153,10 @@
                              Background="{StaticResource Brush.Track}"
                              Foreground="{Binding State.SocTone, Converter={StaticResource ToneToBrush}}"/>
 
-                <controls:LoadChartView Grid.Row="3" Height="50" Margin="0,6,0,0"
+                <controls:LoadChartView Grid.Row="3" Height="100" Margin="0,4,0,0"
                                         Chart="{Binding State.Chart.Chart}" ToolTip="{Binding State.Chart.Hint}"
                                         PlotColumns="{Binding ChartColumns, Mode=OneWayToSource}"
+                                        LoadTitle="{loc:Text Chart_LoadAxis}" ChargeTitle="{loc:Text Chart_ChargeAxis}"
                                         AutomationProperties.Name="{loc:Text Settings_LoadChart}">
                     <controls:LoadChartView.Style>
                         <Style TargetType="controls:LoadChartView" BasedOn="{StaticResource {x:Type controls:LoadChartView}}">

@@ -14,8 +14,8 @@ namespace MarstekOverlay.Desktop.ViewModels;
 
 public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 {
-    // Until the chart has been laid out and tells its own width: about that of the panel at its own size.
-    private const int ColumnsBeforeLayout = 220;
+    // Until the chart has been laid out and tells its own width: that of its plots at the panel's own size.
+    private const int ColumnsBeforeLayout = 190;
 
     private readonly IShell _shell;
     private readonly UserSettingsStore _settings;

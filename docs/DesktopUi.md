@@ -28,7 +28,7 @@ Debug builds take two hidden keys for checking the failure paths on the running 
 - **Click-through** (`IsClickThrough`) is the extended window style `WS_EX_TRANSPARENT`. The panel's own menu is then unreachable; the mode is switched off from the tray or the settings window.
 - **Menu.** `Services/PanelMenu` describes what the panel's own menu and the tray menu offer — text, action, tick, hint — in groups that a menu sets apart with separators; the tray adds showing and hiding the panel in front. The panel fills its context menu from it in code-behind each time it opens (`ContextMenuOpening`). The panel is an owned window (WPF owns a window that is not in the taskbar), so Alt+Tab does not list it.
 - **Focus.** The panel has `WS_EX_NOACTIVATE`, set in `OnSourceInitialized`: a click, a button or a drag leaves the keyboard with the window the user was typing in. Windows moves such a window only once a drag ends, so `FollowDrag` moves it along on every `WM_MOVING`. Opening the context menu does activate the panel, as a menu of an inactive window gets no keys and is not closed by a click elsewhere. Windows opened from the panel activate themselves.
-- **Chart height.** `LoadChartView` sets its own `MinHeight`: the charge band, the gap and a few pixels of load band; any lower and it would draw nothing.
+- **Chart height.** `LoadChartView` sets its own `MinHeight`: the two titles, the gap between the bands, the charge band, the times and a few pixels of load band; any lower and it would draw nothing.
 
 ## Tray icon
 

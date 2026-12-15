@@ -1,6 +1,8 @@
-﻿using MarstekOverlay.Monitoring;
+﻿using MarstekOverlay.Desktop.Presentation;
+using MarstekOverlay.Monitoring;
 using MarstekOverlay.Monitoring.History;
 
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Media;
@@ -8,7 +10,8 @@ using System.Windows.Media;
 namespace MarstekOverlay.Desktop.Controls;
 
 /// <summary>What every drawing of a <see cref="HistoryChart"/> is made of: lines with their fills, broken wherever
-/// nothing is known, the band a line's samples kept within and the shading of the time on the battery.</summary>
+/// nothing is known, the band a line's samples kept within, the shading of the time on the battery, and the words
+/// around the plots: their titles, the marks of their scales and the times along the bottom.</summary>
 public abstract class ChartView : FrameworkElement
 {
     public static readonly DependencyProperty ChartProperty = Register<ChartView, HistoryChart>(nameof(Chart));
@@ -18,6 +21,10 @@ public abstract class ChartView : FrameworkElement
     public static readonly DependencyProperty ChargeBrushProperty = Register<ChartView, Brush>(nameof(ChargeBrush));
     public static readonly DependencyProperty ChargeFillBrushProperty = Register<ChartView, Brush>(nameof(ChargeFillBrush));
     public static readonly DependencyProperty OnBatteryBrushProperty = Register<ChartView, Brush>(nameof(OnBatteryBrush));
+    public static readonly DependencyProperty GridBrushProperty = Register<ChartView, Brush>(nameof(GridBrush));
+    public static readonly DependencyProperty LabelBrushProperty = Register<ChartView, Brush>(nameof(LabelBrush));
+    public static readonly DependencyProperty LoadTitleProperty = Register<ChartView, string>(nameof(LoadTitle));
+    public static readonly DependencyProperty ChargeTitleProperty = Register<ChartView, string>(nameof(ChargeTitle));
 
     public static readonly DependencyProperty PlotColumnsProperty = DependencyProperty.Register(
         nameof(PlotColumns),
@@ -30,8 +37,18 @@ public abstract class ChartView : FrameworkElement
     /// <summary>The bottom of a scale that shows values from nothing up.</summary>
     protected const double ScaleFromZero = 0;
 
+    protected const double GridThickness = 1;
+
     // A lone sample or a period on the battery seen once has no width of its own.
     private const double NarrowestMark = 2;
+
+    private const string ValueFormat = "0";
+
+    private static readonly Typeface LabelTypeface = new(
+        SystemFonts.MessageFontFamily,
+        FontStyles.Normal,
+        FontWeights.Normal,
+        FontStretches.Normal);
 
     public HistoryChart? Chart
     {
@@ -75,6 +92,30 @@ public abstract class ChartView : FrameworkElement
         set => SetValue(OnBatteryBrushProperty, value);
     }
 
+    public Brush? GridBrush
+    {
+        get => (Brush?)GetValue(GridBrushProperty);
+        set => SetValue(GridBrushProperty, value);
+    }
+
+    public Brush? LabelBrush
+    {
+        get => (Brush?)GetValue(LabelBrushProperty);
+        set => SetValue(LabelBrushProperty, value);
+    }
+
+    public string? LoadTitle
+    {
+        get => (string?)GetValue(LoadTitleProperty);
+        set => SetValue(LoadTitleProperty, value);
+    }
+
+    public string? ChargeTitle
+    {
+        get => (string?)GetValue(ChargeTitleProperty);
+        set => SetValue(ChargeTitleProperty, value);
+    }
+
     /// <summary>How many pixels of the screen across the lines are drawn, which is how many points are worth
     /// building. Counted at the element's own size: a scale applied to it from outside is not.</summary>
     public int PlotColumns
@@ -85,6 +126,8 @@ public abstract class ChartView : FrameworkElement
 
     /// <summary>The chart, unless there is none or it spans no time.</summary>
     protected HistoryChart? DrawnChart => Chart is { } chart && chart.To > chart.From ? chart : null;
+
+    protected abstract ChartLettering Lettering { get; }
 
     protected static DependencyProperty Register<TOwner, TValue>(
         string name,
@@ -234,6 +277,82 @@ public abstract class ChartView : FrameworkElement
             drawing.DrawGeometry(fill, null, geometry);
         }
     }
+
+    protected void DrawTitle(DrawingContext drawing, string? title, Rect plot)
+    {
+        if (title is null || Label(title) is not { } text)
+            return;
+
+        text.MaxTextWidth = plot.Width;
+        text.MaxLineCount = 1;
+        text.Trimming = TextTrimming.CharacterEllipsis;
+
+        var titleHeight = Lettering.TitleHeight;
+        drawing.DrawText(text, new Point(plot.Left, plot.Top - titleHeight + (titleHeight - text.Height) / 2));
+    }
+
+    /// <summary>A mark of the scale left of <paramref name="plot"/>, level with the height <paramref name="y"/>.</summary>
+    protected void DrawValueLabel(DrawingContext drawing, double value, Rect plot, double y)
+    {
+        if (Label(value.ToString(ValueFormat, CultureInfo.CurrentCulture)) is { } text)
+            drawing.DrawText(text, new Point(plot.Left - Lettering.LabelGap - text.Width, y - text.Height / 2));
+    }
+
+    /// <summary>Lines down every plot at round times, and the times under the lowest one. A time keeps clear of
+    /// the marks of the scales: it never reaches left of the plots, nor past the right edge.</summary>
+    /// <param name="plots">One above the other, sharing the time axis.</param>
+    protected void DrawTimeAxis(DrawingContext drawing, HistoryChart chart, IReadOnlyList<Rect> plots)
+    {
+        var (_, _, axisHeight, gap, markRoom) = Lettering;
+        var (top, lowest) = (plots[0], plots[^1]);
+        var room = Math.Max((int)(top.Width / markRoom), 1);
+        var labelsEndAt = double.NegativeInfinity;
+
+        foreach (var tick in ChartAxis.TimeTicks(chart.From, chart.To, room, TimeZoneInfo.Local))
+        {
+            var x = PlaceInTime(chart, tick.At, top);
+
+            foreach (var plot in plots)
+                DrawGridLine(drawing, GridBrush, new Point(x, plot.Top), new Point(x, plot.Bottom));
+
+            if (Label(tick.IsDayStart ? Phrases.Date(tick.At) : Phrases.TimeOfDay(tick.At)) is not { } text)
+                continue;
+
+            var left = Math.Clamp(x - text.Width / 2, top.Left, Math.Max(RenderSize.Width - text.Width, top.Left));
+            if (left < labelsEndAt + gap)
+                continue;
+
+            drawing.DrawText(text, new Point(left, lowest.Bottom + (axisHeight - text.Height) / 2));
+            labelsEndAt = left + text.Width;
+        }
+    }
+
+    protected static void DrawGridLine(DrawingContext drawing, Brush? brush, Point from, Point to)
+    {
+        if (brush is null)
+            return;
+
+        // Snapped to whole pixels: a hairline that straddles two of them comes out twice as wide and half as bright.
+        var half = GridThickness / 2;
+        var guidelines = new GuidelineSet([from.X - half, to.X + half], [from.Y - half, to.Y + half]);
+        guidelines.Freeze();
+
+        drawing.PushGuidelineSet(guidelines);
+        drawing.DrawLine(FrozenPen(brush, GridThickness), from, to);
+        drawing.Pop();
+    }
+
+    private FormattedText? Label(string text) =>
+        LabelBrush is { } brush
+            ? new FormattedText(
+                text,
+                CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight,
+                LabelTypeface,
+                Lettering.FontSize,
+                brush,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            : null;
 
     private void CountPlotColumns(Size size, DpiScale dpi) =>
         SetCurrentValue(PlotColumnsProperty, (int)(Math.Max(PlotWidth(size), 0) * dpi.DpiScaleX));

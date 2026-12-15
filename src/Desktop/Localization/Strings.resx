@@ -115,6 +115,8 @@
   <data name="Chart_Summary" xml:space="preserve"><value>Load on the backup output over {0}: min {1} · average {2} · max {3}.</value></data>
   <data name="Chart_Legend" xml:space="preserve"><value>The upper band is the load, {0} at its full height; the lower one is the charge, from {1} to {2}. Time on the battery is shaded.</value></data>
   <data name="Chart_NoSamples" xml:space="preserve"><value>No readings over {0} yet.</value></data>
+  <data name="Chart_LoadAxis" xml:space="preserve"><value>Load on the backup output, W</value></data>
+  <data name="Chart_ChargeAxis" xml:space="preserve"><value>Charge, %</value></data>
 
   <!-- Warnings on the panel -->
   <data name="Alert_LowChargeRow" xml:space="preserve"><value>Low charge (threshold {0})</value></data>
@@ -275,8 +277,6 @@
   <data name="Details_Title" xml:space="preserve"><value>Marstek Overlay — details</value></data>
   <data name="Details_Outages" xml:space="preserve"><value>Outages</value></data>
   <data name="Details_Charts" xml:space="preserve"><value>Charts</value></data>
-  <data name="Details_LoadAxis" xml:space="preserve"><value>Load on the backup output, W</value></data>
-  <data name="Details_ChargeAxis" xml:space="preserve"><value>Charge, %</value></data>
   <data name="Details_BatteryAxis" xml:space="preserve"><value>Battery power, W: charging above zero, discharging below</value></data>
   <data name="Details_ChartMoment" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Details_ChartLoad" xml:space="preserve"><value>load {0}</value></data>

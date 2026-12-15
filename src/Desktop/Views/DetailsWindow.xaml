@@ -319,8 +319,8 @@
                                            Chart="{Binding Chart}"
                                            Pointer="{Binding Pointer, Mode=OneWayToSource}"
                                            PlotColumns="{Binding Columns, Mode=OneWayToSource}"
-                                           LoadTitle="{loc:Text Details_LoadAxis}"
-                                           ChargeTitle="{loc:Text Details_ChargeAxis}"
+                                           LoadTitle="{loc:Text Chart_LoadAxis}"
+                                           ChargeTitle="{loc:Text Chart_ChargeAxis}"
                                            BatteryTitle="{loc:Text Details_BatteryAxis}"
                                            AutomationProperties.Name="{loc:Text Settings_LoadChart}"/>
 

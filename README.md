@@ -54,7 +54,7 @@ An update — the newer installer, or the newer exe in place of the old one — 
 
 - **Header** — the power source: "On mains", "On mains · charging" or "On battery · 2 h 15 min". The duration is marked "at least" when the app did not see the switch itself.
 - **Charge** — a number and a bar that turns yellow from the highest alert threshold and red from the lowest.
-- **Chart** of the load and the charge over the last 1 to 24 hours; time on the battery is shaded yellow.
+- **Chart** of the load and the charge over the last 1 to 24 hours, with titles, scales and times as on the **Charts** tab of the Details window; time on the battery is shaded yellow.
 - **Warnings** — for example "⚠ Low charge (threshold 30%)", for as long as they hold.
 - **Rows** — the power of the battery, the grid, the BACKUP output and the solar panels, and the forecast while on the battery. Energy left, the current and the last outage, the battery temperature, the Wi-Fi signal and the operating mode can be added in the settings.
 

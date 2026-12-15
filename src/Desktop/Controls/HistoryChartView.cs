@@ -1,7 +1,5 @@
-﻿using MarstekOverlay.Desktop.Presentation;
-using MarstekOverlay.Monitoring.History;
+﻿using MarstekOverlay.Monitoring.History;
 
-using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -24,23 +22,18 @@ public sealed class HistoryChartView : ChartView
             FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
             (owner, _) => ((HistoryChartView)owner).DrawPointerLayer()));
 
-    public static readonly DependencyProperty GridBrushProperty = Register<HistoryChartView, Brush>(nameof(GridBrush));
-    public static readonly DependencyProperty LabelBrushProperty = Register<HistoryChartView, Brush>(nameof(LabelBrush));
     public static readonly DependencyProperty PointerBrushProperty = Register<HistoryChartView, Brush>(nameof(PointerBrush));
     public static readonly DependencyProperty LoadRangeBrushProperty = Register<HistoryChartView, Brush>(nameof(LoadRangeBrush));
     public static readonly DependencyProperty ChargingBrushProperty = Register<HistoryChartView, Brush>(nameof(ChargingBrush));
     public static readonly DependencyProperty ChargingFillBrushProperty = Register<HistoryChartView, Brush>(nameof(ChargingFillBrush));
     public static readonly DependencyProperty DischargingBrushProperty = Register<HistoryChartView, Brush>(nameof(DischargingBrush));
     public static readonly DependencyProperty DischargingFillBrushProperty = Register<HistoryChartView, Brush>(nameof(DischargingFillBrush));
-    public static readonly DependencyProperty LoadTitleProperty = Register<HistoryChartView, string>(nameof(LoadTitle));
-    public static readonly DependencyProperty ChargeTitleProperty = Register<HistoryChartView, string>(nameof(ChargeTitle));
     public static readonly DependencyProperty BatteryTitleProperty = Register<HistoryChartView, string>(nameof(BatteryTitle));
 
     private const double ScaleWidth = 46;
     private const double RightMargin = 10;
     private const double TitleHeight = 20;
     private const double TimeAxisHeight = 20;
-    private const double LabelGap = 6;
     private const double LowestPlot = 24;
 
     // The load is what the window is opened for; the charge runs along a scale that needs no height to be read.
@@ -49,22 +42,18 @@ public sealed class HistoryChartView : ChartView
     private const int PlotCount = 3;
 
     private const double LineThickness = 1.75;
-    private const double GridThickness = 1;
     private const double PointerMarkRadius = 3.5;
-    private const double LabelFontSize = 11;
 
-    // How much of the axis one mark needs for its label to stay clear of the next.
-    private const double TimeMarkRoom = 90;
+    // How much of a scale one mark needs for its label to stay clear of the next.
     private const double ValueMarkRoom = 34;
     private const int MostValueMarks = 5;
 
-    private const string ValueFormat = "0";
-
-    private static readonly Typeface LabelTypeface = new(
-        SystemFonts.MessageFontFamily,
-        FontStyles.Normal,
-        FontWeights.Normal,
-        FontStretches.Normal);
+    private static readonly ChartLettering Letters = new(
+        FontSize: 11,
+        TitleHeight,
+        TimeAxisHeight,
+        LabelGap: 6,
+        TimeMarkRoom: 90);
 
     private readonly DrawingVisual _pointerLayer = new();
     private Pen? _pointerPen;
@@ -76,18 +65,6 @@ public sealed class HistoryChartView : ChartView
     {
         get => (DateTimeOffset?)GetValue(PointerProperty);
         set => SetValue(PointerProperty, value);
-    }
-
-    public Brush? GridBrush
-    {
-        get => (Brush?)GetValue(GridBrushProperty);
-        set => SetValue(GridBrushProperty, value);
-    }
-
-    public Brush? LabelBrush
-    {
-        get => (Brush?)GetValue(LabelBrushProperty);
-        set => SetValue(LabelBrushProperty, value);
     }
 
     public Brush? PointerBrush
@@ -127,18 +104,6 @@ public sealed class HistoryChartView : ChartView
         set => SetValue(DischargingFillBrushProperty, value);
     }
 
-    public string? LoadTitle
-    {
-        get => (string?)GetValue(LoadTitleProperty);
-        set => SetValue(LoadTitleProperty, value);
-    }
-
-    public string? ChargeTitle
-    {
-        get => (string?)GetValue(ChargeTitleProperty);
-        set => SetValue(ChargeTitleProperty, value);
-    }
-
     public string? BatteryTitle
     {
         get => (string?)GetValue(BatteryTitleProperty);
@@ -146,6 +111,8 @@ public sealed class HistoryChartView : ChartView
     }
 
     protected override int VisualChildrenCount => 1;
+
+    protected override ChartLettering Lettering => Letters;
 
     protected override double PlotWidth(Size size) => PlotsAt(size) is { } plots ? plots.Load.Width : 0;
 
@@ -205,7 +172,7 @@ public sealed class HistoryChartView : ChartView
         DrawScale(drawing, load, ScaleFromZero, loadCeiling);
         DrawScale(drawing, charge, ScaleFromZero, FullChargePercent);
         DrawScale(drawing, battery, batteryFloor, batteryCeiling);
-        DrawTimeAxis(drawing, chart, plots);
+        DrawTimeAxis(drawing, chart, plots.All);
 
         DrawRanges(drawing, chart, chart.Load, load, ScaleFromZero, loadCeiling, LoadRangeBrush, LineThickness);
         DrawRuns(drawing, chart, Averages(chart.Load), load, ScaleFromZero, loadCeiling, LoadBrush, LoadFillBrush, LineThickness, load.Bottom);
@@ -261,18 +228,6 @@ public sealed class HistoryChartView : ChartView
         }
     }
 
-    private void DrawTitle(DrawingContext drawing, string? title, Rect plot)
-    {
-        if (title is null || Label(title) is not { } text)
-            return;
-
-        text.MaxTextWidth = plot.Width;
-        text.MaxLineCount = 1;
-        text.Trimming = TextTrimming.CharacterEllipsis;
-
-        drawing.DrawText(text, new Point(plot.Left, plot.Top - TitleHeight + (TitleHeight - text.Height) / 2));
-    }
-
     private void DrawScale(DrawingContext drawing, Rect plot, double floor, double ceiling)
     {
         var room = Math.Clamp((int)(plot.Height / ValueMarkRoom), 1, MostValueMarks);
@@ -281,33 +236,7 @@ public sealed class HistoryChartView : ChartView
         {
             var y = PlaceInScale(value, floor, ceiling, plot, LineThickness);
             DrawGridLine(drawing, GridBrush, new Point(plot.Left, y), new Point(plot.Right, y));
-
-            if (Label(value.ToString(ValueFormat, CultureInfo.CurrentCulture)) is { } text)
-                drawing.DrawText(text, new Point(plot.Left - LabelGap - text.Width, y - text.Height / 2));
-        }
-    }
-
-    private void DrawTimeAxis(DrawingContext drawing, HistoryChart chart, Plots plots)
-    {
-        var room = Math.Max((int)(plots.Load.Width / TimeMarkRoom), 1);
-        var labelsEndAt = double.NegativeInfinity;
-
-        foreach (var tick in ChartAxis.TimeTicks(chart.From, chart.To, room, TimeZoneInfo.Local))
-        {
-            var x = PlaceInTime(chart, tick.At, plots.Load);
-
-            foreach (var plot in plots.All)
-                DrawGridLine(drawing, GridBrush, new Point(x, plot.Top), new Point(x, plot.Bottom));
-
-            if (Label(tick.IsDayStart ? Phrases.Date(tick.At) : Phrases.TimeOfDay(tick.At)) is not { } text)
-                continue;
-
-            var left = Math.Clamp(x - text.Width / 2, 0, Math.Max(RenderSize.Width - text.Width, 0));
-            if (left < labelsEndAt + LabelGap)
-                continue;
-
-            drawing.DrawText(text, new Point(left, plots.Battery.Bottom + (TimeAxisHeight - text.Height) / 2));
-            labelsEndAt = left + text.Width;
+            DrawValueLabel(drawing, value, plot, y);
         }
     }
 
@@ -348,33 +277,6 @@ public sealed class HistoryChartView : ChartView
 
         return _pointerPen;
     }
-
-    private static void DrawGridLine(DrawingContext drawing, Brush? brush, Point from, Point to)
-    {
-        if (brush is null)
-            return;
-
-        // Snapped to whole pixels: a hairline that straddles two of them comes out twice as wide and half as bright.
-        var half = GridThickness / 2;
-        var guidelines = new GuidelineSet([from.X - half, to.X + half], [from.Y - half, to.Y + half]);
-        guidelines.Freeze();
-
-        drawing.PushGuidelineSet(guidelines);
-        drawing.DrawLine(FrozenPen(brush, GridThickness), from, to);
-        drawing.Pop();
-    }
-
-    private FormattedText? Label(string text) =>
-        LabelBrush is { } brush
-            ? new FormattedText(
-                text,
-                CultureInfo.CurrentUICulture,
-                FlowDirection.LeftToRight,
-                LabelTypeface,
-                LabelFontSize,
-                brush,
-                VisualTreeHelper.GetDpi(this).PixelsPerDip)
-            : null;
 
     private readonly record struct Plots(Rect Load, Rect Charge, Rect Battery)
     {
