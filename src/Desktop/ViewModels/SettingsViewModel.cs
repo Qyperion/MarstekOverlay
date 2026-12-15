@@ -61,7 +61,7 @@ public sealed partial class SettingsViewModel(
 
     public StoredDataViewModel StoredData { get; } = storedData;
 
-    public string Version { get; } = typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
+    public string Version => ProductInfo.App.Version.ToString();
 
     public IReadOnlyList<ChoiceOption<CultureInfo>> Languages => field ??= AppLanguages.All
         .Select(language => new ChoiceOption<CultureInfo>(

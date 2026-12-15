@@ -40,7 +40,7 @@ public sealed class PanelMenuTests : LocalizedTests
                     (Translated("Always on top"), false),
                     (Translated("Let clicks through"), false),
                 ],
-                [(Translated("Details…"), null), (Translated("Settings…"), null)],
+                [(Translated("Details…"), null), (Translated("Settings…"), null), (Translated("About…"), null)],
                 [(Translated("Exit"), null)],
             },
             options => options.WithStrictOrdering());
@@ -72,10 +72,11 @@ public sealed class PanelMenuTests : LocalizedTests
         // Act
         Entry(menu, "Details…").Choose();
         Entry(menu, "Settings…").Choose();
+        Entry(menu, "About…").Choose();
         Entry(menu, "Exit").Choose();
 
         // Assert
-        _shell.Calls.Should().Equal(nameof(IShell.ShowDetails), nameof(IShell.ShowSettings), nameof(IShell.Exit));
+        _shell.Calls.Should().Equal(nameof(IShell.ShowDetails), nameof(IShell.ShowSettings), nameof(IShell.ShowAbout), nameof(IShell.Exit));
     }
 
     private static MenuEntry Entry(PanelMenu menu, string text) =>

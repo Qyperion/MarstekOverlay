@@ -8,7 +8,7 @@ Marstek Overlay is a Windows desktop app (WPF, .NET 11) that reads a Marstek sta
 src/LocalApi        the Open API client: UDP JSON-RPC transport, typed models, firmware profiles
 src/Monitoring      polling, the snapshot, and everything derived from it — no UI, no storage engine
 src/Storage         LiteDB behind the store interfaces Monitoring declares (file history.db)
-src/Desktop         the WPF app: panel, tray icon, settings and Details windows, localization
+src/Desktop         the WPF app: panel, tray icon, settings, Details and About windows, localization
 tests/UnitTests     LocalApi, Monitoring, Storage, StationSimulator  (net11.0)
 tests/DesktopTests  the presentation logic, view models and shell services of Desktop, both languages (net11.0-windows)
 tests/TestSupport   what both test projects build on: stores in memory, station readings, a poll clock, the pipeline steps

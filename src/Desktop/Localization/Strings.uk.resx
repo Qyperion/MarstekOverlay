@@ -34,6 +34,7 @@
   <data name="Overlay_AlwaysOnTop" xml:space="preserve"><value>Поверх усіх вікон</value></data>
   <data name="Overlay_Details" xml:space="preserve"><value>Деталі…</value></data>
   <data name="Overlay_Settings" xml:space="preserve"><value>Налаштування…</value></data>
+  <data name="Overlay_About" xml:space="preserve"><value>Про програму…</value></data>
   <data name="Overlay_DetailsTooltip" xml:space="preserve"><value>Деталі</value></data>
   <data name="Overlay_SettingsTooltip" xml:space="preserve"><value>Налаштування</value></data>
   <data name="Overlay_HideTooltip" xml:space="preserve"><value>Приховати панель</value></data>
@@ -217,8 +218,8 @@
   <data name="Settings_InvalidTemperatureLimits" xml:space="preserve"><value>Межі температури батареї мають бути в діапазоні від {0} до {1} °C, нижня — менша за верхню.</value></data>
   <data name="Settings_InvalidStaleAfter" xml:space="preserve"><value>Час без відповіді має бути від {0} до {1} хв.</value></data>
   <data name="Settings_Save" xml:space="preserve"><value>Зберегти</value></data>
-  <data name="Settings_Close" xml:space="preserve"><value>Закрити</value></data>
-  <data name="Settings_Version" xml:space="preserve"><value>Версія</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Закрити</value></data>
+  <data name="Common_Version" xml:space="preserve"><value>Версія</value></data>
   <data name="Settings_ReadOnlyNote" xml:space="preserve"><value>Застосунок лише читає дані станції й ніколи не змінює її роботу.</value></data>
   <data name="Settings_AddressFilledIn" xml:space="preserve"><value>Адресу {0} підставлено. Перевірте підключення й збережіть.</value></data>
   <data name="Settings_Searching" xml:space="preserve"><value>Шукаємо станції на UDP-порту {0}…</value></data>
@@ -392,4 +393,17 @@
   <data name="Report_State" xml:space="preserve"><value>Стан</value></data>
   <data name="Report_BluetoothConnected" xml:space="preserve"><value>під'єднано</value></data>
   <data name="Report_BluetoothDisconnected" xml:space="preserve"><value>не під'єднано</value></data>
+
+  <data name="About_Title" xml:space="preserve"><value>Про Marstek Overlay</value></data>
+  <data name="About_Author" xml:space="preserve"><value>Автор</value></data>
+  <data name="About_Repository" xml:space="preserve"><value>Вихідний код</value></data>
+  <data name="About_BrowserUnreached" xml:space="preserve"><value>Браузер не відкрився. Введіть адресу в нього вручну.</value></data>
+  <data name="About_CheckForUpdates" xml:space="preserve"><value>Перевірити оновлення</value></data>
+  <data name="About_Checking" xml:space="preserve"><value>Перевіряємо оновлення…</value></data>
+  <data name="About_UpToDate" xml:space="preserve"><value>У вас найновіша версія.</value></data>
+  <data name="About_UpdateAvailable" xml:space="preserve"><value>Вийшла версія {0}.</value></data>
+  <data name="About_OpenRelease" xml:space="preserve"><value>Відкрити сторінку релізу</value></data>
+  <data name="About_CheckUnreachable" xml:space="preserve"><value>GitHub не відповів. Перевірте підключення до інтернету й спробуйте ще раз.</value></data>
+  <data name="About_CheckRefused" xml:space="preserve"><value>GitHub відхилив запит (HTTP {0}). Спробуйте пізніше.</value></data>
+  <data name="About_CheckUnreadable" xml:space="preserve"><value>Не вдалося прочитати відповідь GitHub.</value></data>
 </root>

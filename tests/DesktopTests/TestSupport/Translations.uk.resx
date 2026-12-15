@@ -188,6 +188,9 @@
   <data name="Let clicks through" xml:space="preserve"><value>Пропускати кліки миші</value></data>
   <data name="Details…" xml:space="preserve"><value>Деталі…</value></data>
   <data name="Settings…" xml:space="preserve"><value>Налаштування…</value></data>
+  <data name="About…" xml:space="preserve"><value>Про програму…</value></data>
+  <data name="Version {0} is out." xml:space="preserve"><value>Вийшла версія {0}.</value></data>
+  <data name="You have the latest version." xml:space="preserve"><value>У вас найновіша версія.</value></data>
   <data name="Exit" xml:space="preserve"><value>Вийти</value></data>
   <data name="Hide panel" xml:space="preserve"><value>Приховати панель</value></data>
 </root>

@@ -19,5 +19,7 @@ internal sealed class RecordingShell : IShell
 
     public void ShowDetails() => Calls.Add(nameof(ShowDetails));
 
+    public void ShowAbout() => Calls.Add(nameof(ShowAbout));
+
     public void Exit() => Calls.Add(nameof(Exit));
 }

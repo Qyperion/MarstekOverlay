@@ -58,7 +58,7 @@ An update — the newer installer, or the newer exe in place of the old one — 
 - **Warnings** — for example "⚠ Low charge (threshold 30%)", for as long as they hold.
 - **Rows** — the power of the battery, the grid, the BACKUP output and the solar panels, and the forecast while on the battery. Energy left, the current and the last outage, the battery temperature, the Wi-Fi signal and the operating mode can be added in the settings.
 
-A click on the panel or a drag does not take the keyboard away from the window you are working in. Its context menu and the menu of the tray icon switch the modes: **Compact view** (one line, "100% 575 W · ≈ 7 h 10 min"), **Always on top** and **Let clicks through** — switched back from the tray icon, since the panel then ignores the mouse.
+A click on the panel or a drag does not take the keyboard away from the window you are working in. Its context menu and the menu of the tray icon switch the modes: **Compact view** (one line, "100% 575 W · ≈ 7 h 10 min"), **Always on top** and **Let clicks through** — switched back from the tray icon, since the panel then ignores the mouse. **About…** in either menu shows the version of the app, its author and a link to this repository; **Check for updates** there asks GitHub whether a newer release is out. That button is the only time the app goes to the internet.
 
 The tray icon is a battery filled to the charge. A yellow triangle means the station runs on the battery, a red cross that it is not answering; a double click hides or shows the panel.
 

@@ -28,6 +28,7 @@ public sealed class PanelMenu(IShell shell, UserSettingsStore settings, StationM
             [
                 new MenuEntry(Strings.Overlay_Details, shell.ShowDetails),
                 new MenuEntry(Strings.Overlay_Settings, shell.ShowSettings),
+                new MenuEntry(Strings.Overlay_About, shell.ShowAbout),
             ],
             [new MenuEntry(Strings.Overlay_Exit, shell.Exit)],
         ];

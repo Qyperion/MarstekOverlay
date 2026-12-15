@@ -36,6 +36,7 @@
   <data name="Overlay_AlwaysOnTop" xml:space="preserve"><value>Always on top</value></data>
   <data name="Overlay_Details" xml:space="preserve"><value>Details…</value></data>
   <data name="Overlay_Settings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="Overlay_About" xml:space="preserve"><value>About…</value></data>
   <data name="Overlay_DetailsTooltip" xml:space="preserve"><value>Details</value></data>
   <data name="Overlay_SettingsTooltip" xml:space="preserve"><value>Settings</value></data>
   <data name="Overlay_HideTooltip" xml:space="preserve"><value>Hide panel</value></data>
@@ -229,8 +230,8 @@
   <data name="Settings_InvalidTemperatureLimits" xml:space="preserve"><value>The battery temperature limits must lie between {0} and {1} °C, the lower one below the upper.</value></data>
   <data name="Settings_InvalidStaleAfter" xml:space="preserve"><value>The time without an answer must be from {0} to {1} minutes.</value></data>
   <data name="Settings_Save" xml:space="preserve"><value>Save</value></data>
-  <data name="Settings_Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Settings_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Version" xml:space="preserve"><value>Version</value></data>
   <data name="Settings_ReadOnlyNote" xml:space="preserve"><value>The app only reads from the station and never changes how it works.</value></data>
   <data name="Settings_AddressFilledIn" xml:space="preserve"><value>Address of {0} filled in. Test the connection, then save.</value></data>
   <data name="Settings_Searching" xml:space="preserve"><value>Looking for stations on UDP port {0}…</value></data>
@@ -407,4 +408,17 @@
   <data name="Report_State" xml:space="preserve"><value>State</value></data>
   <data name="Report_BluetoothConnected" xml:space="preserve"><value>connected</value></data>
   <data name="Report_BluetoothDisconnected" xml:space="preserve"><value>not connected</value></data>
+
+  <data name="About_Title" xml:space="preserve"><value>About Marstek Overlay</value></data>
+  <data name="About_Author" xml:space="preserve"><value>Author</value></data>
+  <data name="About_Repository" xml:space="preserve"><value>Source code</value></data>
+  <data name="About_BrowserUnreached" xml:space="preserve"><value>The browser did not open. Type the address into it by hand.</value></data>
+  <data name="About_CheckForUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="About_Checking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="About_UpToDate" xml:space="preserve"><value>You have the latest version.</value></data>
+  <data name="About_UpdateAvailable" xml:space="preserve"><value>Version {0} is out.</value></data>
+  <data name="About_OpenRelease" xml:space="preserve"><value>Open the release page</value></data>
+  <data name="About_CheckUnreachable" xml:space="preserve"><value>GitHub did not answer. Check the internet connection and try again.</value></data>
+  <data name="About_CheckRefused" xml:space="preserve"><value>GitHub refused the request (HTTP {0}). Try again later.</value></data>
+  <data name="About_CheckUnreadable" xml:space="preserve"><value>The answer of GitHub could not be read.</value></data>
 </root>

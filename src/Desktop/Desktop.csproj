@@ -12,6 +12,8 @@
     <Product>Marstek Overlay</Product>
     <Authors>Qyperion</Authors>
     <Copyright>Copyright © 2026 Qyperion</Copyright>
+    <!-- The build writes it into the assembly, where the About window and the check for updates read it. -->
+    <RepositoryUrl>https://github.com/Qyperion/MarstekOverlay</RepositoryUrl>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- The languages of AppLanguages. A self-contained publish would otherwise carry the framework's texts
          in a dozen languages the app does not speak. -->
@@ -19,6 +21,10 @@
     <!-- Drawn by tools/AppIcon/New-AppIcon.ps1. The windows take it from the exe, so none of them names it. -->
     <ApplicationIcon>Assets\App.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="AuthorUrl" Value="https://github.com/Qyperion" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Their type names collide with WPF's (Application, Color, Button). -->
@@ -40,6 +46,8 @@
 
   <ItemGroup>
     <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- For the About window, which shows it larger than a window's icon. -->
+    <Resource Include="Assets\App.ico" />
   </ItemGroup>
 
   <ItemGroup>

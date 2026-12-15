@@ -1,0 +1,99 @@
+﻿<Window x:Class="MarstekOverlay.Desktop.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:MarstekOverlay.Desktop.Localization"
+        Title="{loc:Text About_Title}" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        Background="{StaticResource Brush.Window}" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Styling/WindowStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- The stock link turns red under the pointer. -->
+            <Style TargetType="Hyperlink">
+                <Setter Property="Foreground" Value="{StaticResource Brush.Info}"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Primary}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="BrowserUnreached" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="Foreground" Value="{StaticResource Brush.Critical}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsBrowserUnreached}" Value="True">
+                        <Setter Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="NewerRelease" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding NewerRelease}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <!-- A width of its own, or a message that wraps would widen the window instead. -->
+    <StackPanel Width="400" Margin="20,18,20,16">
+        <DockPanel>
+            <Image x:Name="Logo" Width="48" Height="48" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{loc:Text Common_ProductName}" FontSize="18" FontWeight="SemiBold"
+                           Foreground="{StaticResource Brush.Primary}"/>
+                <TextBlock Margin="0,2,0,0">
+                    <Run Text="{loc:Text Common_Version}"/>
+                    <Run Text="{Binding Version, Mode=OneTime}"/>
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="{loc:Text About_Author}" Style="{StaticResource FieldLabel}"/>
+            <TextBlock Grid.Column="1">
+                <Hyperlink Command="{Binding OpenAuthorCommand}">
+                    <Run Text="{Binding Author, Mode=OneTime}"/>
+                </Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Row="1" Text="{loc:Text About_Repository}" Style="{StaticResource FieldLabel}" Margin="0,8,12,0"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,8,0,0">
+                <Hyperlink Command="{Binding OpenRepositoryCommand}">
+                    <Run Text="{Binding Repository, Mode=OneTime}"/>
+                </Hyperlink>
+            </TextBlock>
+        </Grid>
+
+        <TextBlock Text="{loc:Text About_BrowserUnreached}" Style="{StaticResource BrowserUnreached}" Margin="0,10,0,0"/>
+
+        <TextBlock DataContext="{Binding UpdateStatus}" Text="{Binding Text}" Style="{StaticResource StatusText}"
+                   Margin="0,14,0,0"/>
+        <TextBlock Style="{StaticResource NewerRelease}" Margin="0,4,0,0">
+            <Hyperlink Command="{Binding OpenNewerReleaseCommand}">
+                <Run Text="{loc:Text About_OpenRelease}"/>
+            </Hyperlink>
+        </TextBlock>
+
+        <DockPanel Margin="0,18,0,0">
+            <Button Content="{loc:Text About_CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}"
+                    Background="{StaticResource Brush.FieldBorder}"/>
+            <Button Content="{loc:Text Common_Close}" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
+                    Click="Close_Click"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

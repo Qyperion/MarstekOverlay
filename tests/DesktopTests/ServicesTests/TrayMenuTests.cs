@@ -45,6 +45,7 @@ public sealed class TrayMenuTests : LocalizedTests
             (Separator, false),
             (Translated("Details…"), false),
             (Translated("Settings…"), false),
+            (Translated("About…"), false),
             (Separator, false),
             (Translated("Exit"), false));
     }
@@ -87,6 +88,7 @@ public sealed class TrayMenuTests : LocalizedTests
         Item(menu, "Hide panel").PerformClick();
         Item(menu, "Details…").PerformClick();
         Item(menu, "Settings…").PerformClick();
+        Item(menu, "About…").PerformClick();
         Item(menu, "Exit").PerformClick();
 
         // Assert
@@ -94,6 +96,7 @@ public sealed class TrayMenuTests : LocalizedTests
             nameof(IShell.ToggleOverlay),
             nameof(IShell.ShowDetails),
             nameof(IShell.ShowSettings),
+            nameof(IShell.ShowAbout),
             nameof(IShell.Exit));
     }
 

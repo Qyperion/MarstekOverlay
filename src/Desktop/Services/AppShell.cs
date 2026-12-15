@@ -14,6 +14,7 @@ public sealed class AppShell(
     private OverlayWindow? _overlay;
     private SettingsWindow? _settingsWindow;
     private DetailsWindow? _detailsWindow;
+    private AboutWindow? _aboutWindow;
 
     public bool IsOverlayVisible => _overlay?.IsVisible == true;
 
@@ -75,6 +76,17 @@ public sealed class AppShell(
         }
 
         _detailsWindow = Open<DetailsWindow>(() => _detailsWindow = null);
+    }
+
+    public void ShowAbout()
+    {
+        if (_aboutWindow is { } open)
+        {
+            open.BringForward();
+            return;
+        }
+
+        _aboutWindow = Open<AboutWindow>(() => _aboutWindow = null);
     }
 
     public void Exit()

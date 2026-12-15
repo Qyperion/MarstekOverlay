@@ -29,6 +29,7 @@ public class AppHostTests
             using var window = host.Services.CreateScope();
             window.ServiceProvider.GetRequiredService<SettingsViewModel>().Start();
             window.ServiceProvider.GetRequiredService<DetailsViewModel>();
+            window.ServiceProvider.GetRequiredService<AboutViewModel>();
         }
 
         // Act

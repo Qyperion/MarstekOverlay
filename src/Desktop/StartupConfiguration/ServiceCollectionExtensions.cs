@@ -20,6 +20,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using System.Net.Http;
+
 namespace MarstekOverlay.Desktop.StartupConfiguration;
 
 public static class ServiceCollectionExtensions
@@ -107,6 +109,8 @@ public static class ServiceCollectionExtensions
                 .AddSingleton<IStatusIndicator>(p => p.GetRequiredService<TrayIcon>())
                 .AddSingleton<AlertNotifier>()
                 .AddSingleton<IAutostart, Autostart>()
+                .AddSingleton<IBrowser, DefaultBrowser>()
+                .AddSingleton<IReleaseSource>(p => new GitHubReleases(new HttpClient(), ProductInfo.App, p.GetRequiredService<ILogger<GitHubReleases>>()))
                 .AddSingleton<OverlayViewModel>()
                 .AddSingleton<OverlayWindow>()
                 // A window and its view models live in a scope of their own, opened with the window and disposed of
@@ -118,7 +122,9 @@ public static class ServiceCollectionExtensions
                 .AddScoped<SettingsViewModel>()
                 .AddScoped<SettingsWindow>()
                 .AddScoped<DetailsViewModel>()
-                .AddScoped<DetailsWindow>();
+                .AddScoped<DetailsWindow>()
+                .AddScoped<AboutViewModel>()
+                .AddScoped<AboutWindow>();
         }
     }
 }

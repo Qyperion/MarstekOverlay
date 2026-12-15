@@ -9,5 +9,6 @@ public interface IShell
     void HideOverlay();
     void ShowSettings();
     void ShowDetails();
+    void ShowAbout();
     void Exit();
 }
