@@ -23,6 +23,9 @@
     <SolidColorBrush x:Key="Brush.ChartOnBattery" Color="#38FFB300"/>
     <SolidColorBrush x:Key="Brush.ChartGrid" Color="#1FFFFFFF"/>
 
+    <!-- The battery temperature of the Details window: warm, and apart from the amber wash it runs across. -->
+    <SolidColorBrush x:Key="Brush.ChartTemperature" Color="#FF8A65"/>
+
     <SolidColorBrush x:Key="Brush.Window" Color="#0E1116"/>
     <SolidColorBrush x:Key="Brush.Field" Color="#1A2028"/>
     <SolidColorBrush x:Key="Brush.FieldBorder" Color="#2A323C"/>

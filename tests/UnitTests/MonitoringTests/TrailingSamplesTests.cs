@@ -140,7 +140,7 @@ public class TrailingSamplesTests
         samples.Chart(Now, Columns).Summary.Should().Be(new LoadSummary(new Power(300), new Power(300), new Power(300)));
     }
 
-    private void Record(StationSnapshot snapshot) => _history.Record(_tracker.Update(snapshot), snapshot);
+    private void Record(StationSnapshot snapshot) => _history.Record(_tracker.Update(snapshot), snapshot, storedEnergy: null);
 
     private void RecordAfterInterval(Func<DateTimeOffset, StationSnapshot> read)
     {

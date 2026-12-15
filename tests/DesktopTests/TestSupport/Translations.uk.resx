@@ -103,6 +103,9 @@
   <data name="yesterday 19:13: load 227 W · charge 97.1% · discharging 247 W · on battery" xml:space="preserve"><value>вчора 19:13: навантаження 227 Вт · заряд 97,1% · розряд 247 Вт · від батареї</value></data>
   <data name="yesterday 19:13: load 450 W (max 900 W) · charge 100% · battery 0 W" xml:space="preserve"><value>вчора 19:13: навантаження 450 Вт (макс. 900 Вт) · заряд 100% · батарея 0 Вт</value></data>
   <data name="yesterday 19:13: load 250 W · charge 80% · charging 2250 W" xml:space="preserve"><value>вчора 19:13: навантаження 250 Вт · заряд 80% · заряджання 2250 Вт</value></data>
+  <data name="yesterday 19:13: load 250 W · charge 80% · charging 2200 W · from the grid 2450 W" xml:space="preserve"><value>вчора 19:13: навантаження 250 Вт · заряд 80% · заряджання 2200 Вт · з мережі 2450 Вт</value></data>
+  <data name="Load on the backup output over 24 h: min 200 W · average 250 W · max 300 W. Energy: from the grid 4.21 kWh." xml:space="preserve"><value>Навантаження на виході BACKUP за 24 год: мін. 200 Вт · середнє 250 Вт · макс. 300 Вт. Енергія: з мережі 4,21 кВт·год.</value></data>
+  <data name="yesterday 19:13: load 250 W · charge 80% · battery 0 W · temperature 26.4 °C" xml:space="preserve"><value>вчора 19:13: навантаження 250 Вт · заряд 80% · батарея 0 Вт · температура 26,4 °C</value></data>
   <data name="Load on the backup output over 24 h: min 200 W · average 250 W · max 300 W." xml:space="preserve"><value>Навантаження на виході BACKUP за 24 год: мін. 200 Вт · середнє 250 Вт · макс. 300 Вт.</value></data>
 
   <!-- Details window: the journal as a file for Excel, in the regional format of the language -->

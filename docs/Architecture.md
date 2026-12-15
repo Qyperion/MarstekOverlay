@@ -28,7 +28,7 @@ The app follows one station. The journal and the samples are not tied to it: a c
 
 1. **`StationMonitor`** runs the polling loop on a thread-pool thread. Each poll is a `StationReader.ReadAsync` call that sends the requests one by one and returns a `StationSnapshot` — the latest answer to every request, each with the time it arrived. A request that fails keeps its previous reading, so one silent method does not blank the rest. The monitor raises `SnapshotChanged` after every answer, not only at the end of a poll, because a full poll takes about eight seconds.
 2. **`StationPipeline`** is the only consumer of snapshots. It moves each one to the UI thread, whose synchronization context the app hands it at start-up, and runs the steps in a fixed order, each relying on the one before:
-   `PowerSourceTracker.Update` → `OutageJournal.Record` → `SampleHistory.Record` → `AlertMonitor.Update` → `RuntimeForecaster.Update`.
+   `PowerSourceTracker.Update` → `OutageJournal.Record` → `AlertMonitor.Update` → `RuntimeForecaster.Update` → `SampleHistory.Record`. The history comes last because it keeps what the forecaster takes the battery to hold as the charge.
    The result is a `StationState` (`Latest`, event `StateChanged`); alerts that have just been raised go out through `AlertRaised` first.
 3. **Readers.** `OverlayViewModel` (panel and tray icon), `DetailsViewModel` (Details window) and `AlertNotifier` (Windows notifications) only read the pipeline. None of them needs another to exist.
 

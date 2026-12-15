@@ -13,29 +13,55 @@ internal static class ChartLines
         Func<StationSample, double?> select,
         DateTimeOffset from,
         TimeSpan columnWidth,
-        TimeSpan longestBridgedGap)
+        TimeSpan longestBridgedGap) =>
+        Trace(samples, select, from, columnWidth, longestBridgedGap, longestValueGap: longestBridgedGap);
+
+    /// <param name="longestValueGap">Values further apart are not joined either, whatever samples were taken
+    /// between them: longer than <paramref name="longestBridgedGap"/> for a value read less often than the
+    /// samples are taken.</param>
+    public static IReadOnlyList<IReadOnlyList<ChartColumn>> Trace(
+        IReadOnlyList<StationSample> samples,
+        Func<StationSample, double?> select,
+        DateTimeOffset from,
+        TimeSpan columnWidth,
+        TimeSpan longestBridgedGap,
+        TimeSpan longestValueGap)
     {
         var runs = new List<IReadOnlyList<ChartColumn>>();
         var run = new List<ChartPoint>();
+        DateTimeOffset? previousAt = null;
 
         foreach (var sample in samples)
         {
-            if (select(sample) is not { } value)
-                continue;
+            var isPastAGap = sample.At - previousAt > longestBridgedGap;
+            previousAt = sample.At;
 
-            if (run.Count > 0 && sample.At - run[^1].At > longestBridgedGap)
+            if (select(sample) is not { } value)
             {
-                runs.Add(Thin(run, from, columnWidth));
-                run = [];
+                if (isPastAGap)
+                    EndRun();
+
+                continue;
             }
+
+            if (isPastAGap || run.Count > 0 && sample.At - run[^1].At > longestValueGap)
+                EndRun();
 
             run.Add(new ChartPoint(sample.At, value));
         }
 
-        if (run.Count > 0)
-            runs.Add(Thin(run, from, columnWidth));
+        EndRun();
 
         return runs;
+
+        void EndRun()
+        {
+            if (run.Count == 0)
+                return;
+
+            runs.Add(Thin(run, from, columnWidth));
+            run = [];
+        }
     }
 
     public static IReadOnlyList<IReadOnlyList<ChartPoint>> Averages(IReadOnlyList<IReadOnlyList<ChartColumn>> runs) =>

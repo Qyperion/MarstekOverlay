@@ -18,6 +18,14 @@ internal sealed class SampleDocument
     public double? BackupOutputWatts { get; set; }
     public PowerSource Source { get; set; }
 
+    // Not in the samples of a file written before these were kept, which read them as unknown.
+    public double? TemperatureCelsius { get; set; }
+    public double? GridWatts { get; set; }
+    public double? GridInputWattHours { get; set; }
+    public double? GridOutputWattHours { get; set; }
+    public double? LoadWattHours { get; set; }
+    public double? SolarWattHours { get; set; }
+
     public static SampleDocument From(StationSample sample) => new()
     {
         AtUtc = sample.At.UtcDateTime,
@@ -25,12 +33,25 @@ internal sealed class SampleDocument
         BatteryWatts = sample.BatteryPower?.Watts,
         BackupOutputWatts = sample.BackupOutputPower?.Watts,
         Source = sample.Source,
+        TemperatureCelsius = sample.TemperatureCelsius,
+        GridWatts = sample.GridPower?.Watts,
+        GridInputWattHours = sample.Counters.FromGrid?.WattHours,
+        GridOutputWattHours = sample.Counters.ToGrid?.WattHours,
+        LoadWattHours = sample.Counters.Load?.WattHours,
+        SolarWattHours = sample.Counters.Solar?.WattHours,
     };
 
     public StationSample ToSample() => new(
         AtUtc.AsUtcMoment,
         SocPercent,
-        BatteryWatts is { } battery ? new Power(battery) : null,
-        BackupOutputWatts is { } output ? new Power(output) : null,
-        Source);
+        PowerOf(BatteryWatts),
+        PowerOf(BackupOutputWatts),
+        Source,
+        TemperatureCelsius,
+        PowerOf(GridWatts),
+        new EnergyCounters(EnergyOf(GridInputWattHours), EnergyOf(GridOutputWattHours), EnergyOf(LoadWattHours), EnergyOf(SolarWattHours)));
+
+    private static Power? PowerOf(double? watts) => watts is { } known ? new Power(known) : null;
+
+    private static Energy? EnergyOf(double? wattHours) => wattHours is { } known ? new Energy(known) : null;
 }

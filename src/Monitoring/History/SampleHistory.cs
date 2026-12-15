@@ -25,6 +25,7 @@ public sealed class SampleHistory
 
     private DateTimeOffset _recentFrom;
     private DateTimeOffset _prunedAt;
+    private DateTimeOffset? _temperatureReadAt;
 
     public SampleHistory(
         ISampleStore store,
@@ -35,6 +36,7 @@ public sealed class SampleHistory
         _store = store;
         _retention = TimeSpan.FromDays(options.Value.RetentionDays);
         LongestBridgedGap = ReadingFreshness.TrustedFor(MarstekMethods.EnergySystemGetStatus, polling.Value);
+        LongestTemperatureGap = ReadingFreshness.TrustedFor(MarstekMethods.BatteryGetStatus, polling.Value);
 
         var now = timeProvider.GetUtcNow();
         Prune(now);
@@ -47,6 +49,10 @@ public sealed class SampleHistory
     /// <summary>Samples further apart than this have a gap between them: the station did not answer or the
     /// app was not running, and nothing is known about the time in between.</summary>
     public TimeSpan LongestBridgedGap { get; }
+
+    /// <summary>Temperatures further apart have a gap between them. The battery is read in the slow cycle, so
+    /// its temperatures stand much further apart than the samples that carry them.</summary>
+    public TimeSpan LongestTemperatureGap { get; }
 
     /// <summary>When the latest sample was taken; nothing before the first. Kept apart from the samples: the
     /// answer behind a deleted sample must not be taken for a new one.</summary>
@@ -93,7 +99,7 @@ public sealed class SampleHistory
 
     /// <param name="samples">Oldest first, read from this history earlier.</param>
     public HistoryChart Chart(IReadOnlyList<StationSample> samples, DateTimeOffset from, DateTimeOffset to, int columns) =>
-        HistoryChart.Build(samples, from, to, columns, LongestBridgedGap);
+        HistoryChart.Build(samples, from, to, columns, LongestBridgedGap, LongestTemperatureGap);
 
     /// <summary>Deletes the samples taken before <paramref name="moment"/>, on request rather than by age.</summary>
     /// <returns>How many samples were deleted.</returns>
@@ -105,7 +111,9 @@ public sealed class SampleHistory
     }
 
     /// <param name="supply">What the tracker made of the same snapshot.</param>
-    public void Record(PowerSupply supply, StationSnapshot snapshot)
+    /// <param name="storedEnergy">What the forecast takes the battery to hold after the same snapshot: the
+    /// battery's own count, ten times finer than the state of charge, carried between its answers.</param>
+    public void Record(PowerSupply supply, StationSnapshot snapshot, Energy? storedEnergy)
     {
         if (snapshot.EnergySystem is not { } reading || reading.ReceivedAt <= LatestAt)
             return;
@@ -113,7 +121,17 @@ public sealed class SampleHistory
         if (supply is { Source: PowerSource.Battery, Since: { } since })
             MarkOnBattery(since);
 
-        var sample = Describe(reading, supply.Source);
+        var status = reading.Value;
+        var sample = new StationSample(
+            reading.ReceivedAt,
+            ChargeOf(status, storedEnergy),
+            PowerSourceRule.BatteryPower(status, supply.Source)?.Power,
+            status.OffgridPower,
+            supply.Source,
+            NewTemperature(snapshot.Battery, reading.ReceivedAt),
+            status.OngridPower,
+            EnergyCounters.Of(status));
+
         _recent.Add(sample);
         _store.Save(sample);
         LatestAt = sample.At;
@@ -132,7 +150,11 @@ public sealed class SampleHistory
             if (index < 0 || _recent[index].Source == PowerSource.Battery)
                 continue;
 
-            _recent[index] = Describe(earlier, PowerSource.Battery);
+            _recent[index] = _recent[index] with
+            {
+                BatteryPower = PowerSourceRule.BatteryPower(earlier.Value, PowerSource.Battery)?.Power,
+                Source = PowerSource.Battery,
+            };
             _store.Save(_recent[index]);
         }
 
@@ -149,12 +171,22 @@ public sealed class SampleHistory
         _offBattery.RemoveAll(earlier => earlier.ReceivedAt < reading.ReceivedAt - PowerSourceTracker.LongestUnwatchedGap);
     }
 
-    private static StationSample Describe(Reading<EnergySystemStatus> reading, PowerSource source) => new(
-        reading.ReceivedAt,
-        reading.Value.BatterySocPercent,
-        PowerSourceRule.BatteryPower(reading.Value, source)?.Power,
-        reading.Value.OffgridPower,
-        source);
+    // The battery is read minutes apart, so its answer is kept once, by the first sample taken after it. An answer
+    // older than the samples are ever bridged over came before a gap and is not dated to its end.
+    private double? NewTemperature(Reading<BatteryStatus>? battery, DateTimeOffset takenAt)
+    {
+        if (battery is null || battery.ReceivedAt <= _temperatureReadAt)
+            return null;
+
+        _temperatureReadAt = battery.ReceivedAt;
+
+        return takenAt - battery.ReceivedAt <= LongestBridgedGap ? battery.Value.TemperatureCelsius : null;
+    }
+
+    private static double? ChargeOf(EnergySystemStatus status, Energy? storedEnergy) =>
+        storedEnergy is { } stored && status.BatteryCapacity is { WattHours: > 0 } full
+            ? stored.WattHours / full.WattHours * Percent.Whole
+            : status.BatterySocPercent;
 
     private void Expire(DateTimeOffset now)
     {

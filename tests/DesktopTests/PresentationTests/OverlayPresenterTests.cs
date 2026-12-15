@@ -51,6 +51,6 @@ public abstract class OverlayPresenterTests : LocalizedTests
                 PowerSource.Mains))
             .ToList();
 
-        return HistoryChart.Build(samples, from, Now, columns: 220, longestBridgedGap: TimeSpan.FromMinutes(2));
+        return HistoryChart.Build(samples, from, Now, columns: 220, longestBridgedGap: TimeSpan.FromMinutes(2), longestTemperatureGap: TimeSpan.FromMinutes(17));
     }
 }

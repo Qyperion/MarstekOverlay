@@ -13,6 +13,7 @@ public class HistoryChartTests
     private static readonly DateTimeOffset From = new(2026, 11, 12, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset To = From + TimeSpan.FromHours(1);
     private static readonly TimeSpan BridgedGap = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan TemperatureGap = TimeSpan.FromMinutes(17);
 
     private const int Columns = 240;
 
@@ -172,6 +173,95 @@ public class HistoryChartTests
         LoadLine(chart).Should().HaveCount(2);
         LoadLine(chart)[0].Should().Equal(new ChartPoint(At(1), 200));
         LoadLine(chart)[1].Should().Equal(new ChartPoint(At(4), 400));
+    }
+
+    [Fact]
+    public void Build_TemperatureReadMinutesApart_JoinsItsReadings()
+    {
+        // Arrange
+        var samples = Enumerable.Range(0, 41)
+            .Select(poll => Sample(poll / 2.0, temperature: poll % 10 == 0 ? 24 + poll / 10 : null))
+            .ToList();
+
+        // Act
+        var chart = Build(samples);
+
+        // Assert
+        chart.Temperature.Should().ContainSingle().Which.Should().Equal(
+            new ChartPoint(At(0), 24),
+            new ChartPoint(At(5), 25),
+            new ChartPoint(At(10), 26),
+            new ChartPoint(At(15), 27),
+            new ChartPoint(At(20), 28));
+        chart.TemperatureScale.Should().Be(new TemperatureScale(20, 30));
+    }
+
+    [Fact]
+    public void Build_GapInTheSamples_BreaksTheTemperatureLineToo()
+    {
+        // Arrange
+        StationSample[] samples =
+        [
+            Sample(minutes: 0, temperature: 24),
+            Sample(minutes: 0.5),
+            Sample(minutes: 4, temperature: 25),
+            Sample(minutes: 4.5),
+            Sample(minutes: 5, temperature: 25.5),
+        ];
+
+        // Act
+        var chart = Build(samples);
+
+        // Assert
+        chart.Temperature.Should().HaveCount(2);
+        chart.Temperature[0].Should().Equal(new ChartPoint(At(0), 24));
+        chart.Temperature[1].Should().Equal(new ChartPoint(At(4), 25), new ChartPoint(At(5), 25.5));
+    }
+
+    [Fact]
+    public void Build_TemperaturesFurtherApartThanTheirGap_LeavesAGapBetweenThem()
+    {
+        // Arrange
+        var samples = Enumerable.Range(0, 41)
+            .Select(poll => Sample(poll / 2.0, temperature: poll is 0 or 40 ? 24 : null))
+            .ToList();
+
+        // Act
+        var chart = Build(samples);
+
+        // Assert
+        LoadLine(chart).Should().ContainSingle();
+        chart.Temperature.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Build_EnergyCounters_TotalWhatTheyCountedWithinThePeriodOnly()
+    {
+        // Arrange
+        StationSample[] samples =
+        [
+            Sample(minutes: -10, fromGrid: 16000),
+            Sample(minutes: 10, fromGrid: 17000),
+            Sample(minutes: 20, fromGrid: 17100),
+            Sample(minutes: 70, fromGrid: 18000),
+        ];
+
+        // Act
+        var chart = Build(samples);
+
+        // Assert
+        chart.Energy.Should().Be(new EnergyTotals(new Energy(100), ToGrid: null, Load: null, Solar: null));
+    }
+
+    [Fact]
+    public void Build_NoTemperature_LeavesItsScaleAtWhatABatteryIndoorsKeepsTo()
+    {
+        // Act
+        var chart = Build([Sample(minutes: 0), Sample(minutes: 0.5)]);
+
+        // Assert
+        chart.Temperature.Should().BeEmpty();
+        chart.TemperatureScale.Should().Be(TemperatureScale.Indoors);
     }
 
     [Fact]
@@ -401,7 +491,7 @@ public class HistoryChartTests
 
         // Act
         var withoutColumns = Build(samples, columns: 0, bridgedGap: BridgedGap);
-        var withoutPeriod = HistoryChart.Build(samples, From, From, Columns, BridgedGap);
+        var withoutPeriod = HistoryChart.Build(samples, From, From, Columns, BridgedGap, TemperatureGap);
 
         // Assert
         LoadLine(withoutColumns).Should().BeEmpty();
@@ -515,10 +605,53 @@ public class HistoryChartTests
         reading.Should().Be(new ChartReading(At(10), Load: null, LoadMax: null, SocPercent: null, new Power(-250), IsOnBattery: true));
     }
 
+    [Fact]
+    public void ReadAt_MomentBetweenTwoTemperatures_ReadsTheLineWhereItPasses()
+    {
+        // Arrange
+        var samples = Enumerable.Range(0, 21)
+            .Select(poll => Sample(poll / 2.0, temperature: poll switch { 0 => 24, 20 => 26, _ => null }))
+            .ToList();
+        var chart = Build(samples);
+
+        // Act
+        var reading = chart.ReadAt(At(2.4));
+
+        // Assert
+        reading.Should().NotBeNull();
+        reading.Value.At.Should().Be(At(2.5));
+        reading.Value.TemperatureCelsius.Should().BeApproximately(24.5, 0.000_1);
+    }
+
+    [Fact]
+    public void ReadAt_SampleWithTheGridPort_ReadsItsPower()
+    {
+        // Arrange
+        var chart = Build([Sample(minutes: 10, batteryWatts: 2200, gridWatts: -2450), Sample(minutes: 30)]);
+
+        // Act & Assert
+        chart.ReadAt(At(10)).Should().BeEquivalentTo(new { GridPower = new Power(-2450) });
+        chart.ReadAt(At(30)).Should().BeEquivalentTo(new { GridPower = (Power?)null });
+    }
+
+    [Fact]
+    public void ReadAt_MomentPastTheLatestTemperature_ReadsItOnlyNearby()
+    {
+        // Arrange
+        var samples = Enumerable.Range(0, 21)
+            .Select(poll => Sample(poll / 2.0, temperature: poll == 0 ? 24 : null))
+            .ToList();
+        var chart = Build(samples);
+
+        // Act & Assert
+        chart.ReadAt(At(1)).Should().BeEquivalentTo(new { TemperatureCelsius = 24.0 });
+        chart.ReadAt(At(5)).Should().BeEquivalentTo(new { TemperatureCelsius = (double?)null });
+    }
+
     private static HistoryChart Build(IReadOnlyList<StationSample> samples) => Build(samples, Columns, BridgedGap);
 
     private static HistoryChart Build(IReadOnlyList<StationSample> samples, int columns, TimeSpan bridgedGap) =>
-        HistoryChart.Build(samples, From, To, columns, bridgedGap);
+        HistoryChart.Build(samples, From, To, columns, bridgedGap, TemperatureGap);
 
     private static IReadOnlyList<IReadOnlyList<ChartPoint>> LoadLine(HistoryChart chart) =>
         [.. chart.Load.Select(run => (IReadOnlyList<ChartPoint>)[.. run.Select(column => column.AveragePoint)])];
@@ -530,10 +663,16 @@ public class HistoryChartTests
         double? loadWatts = 250,
         double soc = 100,
         PowerSource source = PowerSource.Mains,
-        double? batteryWatts = 0) => new(
+        double? batteryWatts = 0,
+        double? temperature = null,
+        double? gridWatts = null,
+        double? fromGrid = null) => new(
             At(minutes),
             soc,
             batteryWatts is { } battery ? new Power(battery) : null,
             loadWatts is { } watts ? new Power(watts) : null,
-            source);
+            source,
+            temperature,
+            gridWatts is { } port ? new Power(port) : null,
+            new EnergyCounters(fromGrid is { } counter ? new Energy(counter) : null, ToGrid: null, Load: null, Solar: null));
 }

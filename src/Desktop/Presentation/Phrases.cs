@@ -131,6 +131,16 @@ public static class Phrases
         _ => null,
     };
 
+    /// <summary>What goes through the grid port, told by the direction, as <see cref="BatteryPower"/> is.</summary>
+    /// <param name="power">Positive while the station feeds the grid.</param>
+    /// <returns>Nothing for a port nothing goes through.</returns>
+    public static string? GridPower(Power power) => power.Watts switch
+    {
+        >= WattsShown => Format(Strings.Grid_Feeding, Units.Format(power)),
+        <= -WattsShown => Format(Strings.Grid_Drawing, Units.Format(-power)),
+        _ => null,
+    };
+
     /// <summary>Fills a text of <see cref="Strings"/> in. Numbers follow the regional format of Windows.</summary>
     internal static string Format(string template, params ReadOnlySpan<object?> arguments) =>
         string.Format(CultureInfo.CurrentCulture, template, arguments);

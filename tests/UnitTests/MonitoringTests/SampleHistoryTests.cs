@@ -16,6 +16,8 @@ namespace MarstekOverlay.UnitTests.MonitoringTests;
 
 public class SampleHistoryTests
 {
+    // Standing still through an outage: a counter that moves tells of the mains.
+    private const double GridCounter = 17121;
 
     private readonly PollClock _time = new();
     private readonly InMemorySampleStore _store = new();
@@ -31,13 +33,13 @@ public class SampleHistoryTests
     private DateTimeOffset Now => _time.Now;
 
     [Fact]
-    public void Record_NewAnswer_KeepsItsChargeLoadAndSource()
+    public void Record_NewAnswer_KeepsItsChargeFlowsAndSource()
     {
         // Act
         Record(StationReadings.Charging(Now, loadWatts: 250, soc: 80));
 
         // Assert
-        var expected = new StationSample(Now, 80, new Power(2200), new Power(250), PowerSource.Mains);
+        var expected = new StationSample(Now, 80, new Power(2200), new Power(250), PowerSource.Mains, GridPower: new Power(-2450));
         _store.Samples.Should().Equal(expected);
         _history.Since(Now - PollClock.Interval).Should().Equal(expected);
     }
@@ -49,7 +51,37 @@ public class SampleHistoryTests
         Record(StationReadings.HoldingFull(Now, loadWatts: 300));
 
         // Assert
-        _store.Samples.Should().Equal(new StationSample(Now, 100, Power.Zero, new Power(300), PowerSource.Mains));
+        _store.Samples.Should().Equal(new StationSample(Now, 100, Power.Zero, new Power(300), PowerSource.Mains, GridPower: Power.Zero));
+    }
+
+    [Fact]
+    public void Record_NewAnswerAboutTheBattery_KeepsItsTemperatureInOneSample()
+    {
+        // Arrange
+        var batteryReadAt = Now;
+        Record(StationReadings.Charging(Now).WithBattery(batteryReadAt, temperatureCelsius: 24.5));
+
+        // Act
+        RecordAfterInterval(at => StationReadings.Charging(at).WithBattery(batteryReadAt, temperatureCelsius: 24.5));
+        RecordAfterInterval(at => StationReadings.Charging(at).WithBattery(at, temperatureCelsius: 25));
+
+        // Assert
+        _store.Samples.Select(sample => sample.TemperatureCelsius).Should().Equal(24.5, null, 25);
+        _history.Since(batteryReadAt).Should().Equal(_store.Samples);
+    }
+
+    [Fact]
+    public void Record_AnswerAboutTheBatteryFromBeforeAGap_IsNotDatedToItsEnd()
+    {
+        // Arrange
+        var batteryReadAt = Now;
+        _time.Advance(TimeSpan.FromMinutes(10));
+
+        // Act
+        Record(StationReadings.Charging(Now).WithBattery(batteryReadAt, temperatureCelsius: 31));
+
+        // Assert
+        _store.Samples.Should().ContainSingle().Which.TemperatureCelsius.Should().BeNull();
     }
 
     [Fact]
@@ -84,8 +116,67 @@ public class SampleHistoryTests
         afterOneAnswer.Source.Should().Be(PowerSource.Mains);
         _store.Samples.Should().Equal(_history.Since(startedAt - PollClock.Interval));
         _store.Samples.Skip(1).Should().Equal(
-            new StationSample(startedAt, 90, new Power(-200), new Power(200), PowerSource.Battery),
-            new StationSample(Now, 89, new Power(-280), new Power(280), PowerSource.Battery));
+            new StationSample(startedAt, 90, new Power(-200), new Power(200), PowerSource.Battery, GridPower: Power.Zero),
+            new StationSample(Now, 89, new Power(-280), new Power(280), PowerSource.Battery, GridPower: Power.Zero));
+    }
+
+    [Fact]
+    public void Record_OutageConfirmed_KeepsWhatElseTheSampleItMarksTold()
+    {
+        // Arrange
+        Record(StationReadings.Answered(Now, soc: 90, ongridWatts: -2450, loadWatts: 250, GridCounter));
+        _time.NextPoll();
+        var startedAt = Now;
+        var firstOnBattery = StationReadings.Answered(Now, soc: 90, ongridWatts: 0, loadWatts: 200, GridCounter)
+            .WithBattery(Now, temperatureCelsius: 27);
+
+        // Act
+        Record(firstOnBattery, storedEnergy: new Energy(4640));
+        RecordAfterInterval(at => StationReadings.Answered(at, soc: 89, ongridWatts: 0, loadWatts: 280, GridCounter));
+
+        // Assert
+        _store.Samples[1].Should().BeEquivalentTo(new StationSample(
+            startedAt,
+            90.625,
+            new Power(-200),
+            new Power(200),
+            PowerSource.Battery,
+            27,
+            Power.Zero,
+            new EnergyCounters(new Energy(GridCounter), ToGrid: null, Load: null, Solar: null)));
+        _history.Since(startedAt).Should().Equal(_store.Samples.Skip(1));
+    }
+
+    [Fact]
+    public void Record_StoredEnergyKnown_KeepsTheChargeFinerThanWholePercents()
+    {
+        // Act
+        Record(StationReadings.OnBattery(Now, soc: 87), storedEnergy: new Energy(4480));
+        RecordAfterInterval(at => StationReadings.OnBattery(at, soc: 87));
+
+        // Assert
+        _store.Samples.Select(sample => sample.SocPercent).Should().Equal(87.5, 87);
+    }
+
+    [Fact]
+    public void Record_CountersOfTheAnswer_KeepsThoseThatHaveMoved()
+    {
+        // Arrange
+        var status = new EnergySystemStatus
+        {
+            BatterySocPercent = 100,
+            OngridPower = Power.Zero,
+            OffgridPower = new Power(250),
+            TotalGridInputEnergy = new Energy(17121),
+            TotalGridOutputEnergy = new Energy(0),
+            TotalPvEnergy = new Energy(0),
+        };
+
+        // Act
+        Record(StationReadings.Answered(Now, status));
+
+        // Assert
+        _store.Samples.Should().ContainSingle().Which.Counters.Should().Be(new EnergyCounters(new Energy(17121), ToGrid: null, Load: null, Solar: null));
     }
 
     [Fact]
@@ -336,13 +427,24 @@ public class SampleHistoryTests
         history.LongestBridgedGap.Should().Be(TimeSpan.FromSeconds(4 * (60 + 4)));
     }
 
-    private SampleHistory CreateHistory(int retentionDays = 7, int pollIntervalSeconds = 30) => new(
+    [Fact]
+    public void LongestTemperatureGap_FollowsTheSlowPoll()
+    {
+        // Act
+        var history = CreateHistory(slowPollIntervalSeconds: 600);
+
+        // Assert
+        _history.LongestTemperatureGap.Should().Be(TimeSpan.FromSeconds(3 * (300 + 30 + 4)));
+        history.LongestTemperatureGap.Should().Be(TimeSpan.FromSeconds(3 * (600 + 30 + 4)));
+    }
+
+    private SampleHistory CreateHistory(int retentionDays = 7, int pollIntervalSeconds = 30, int slowPollIntervalSeconds = 300) => new(
         _store,
         Options.Create(new HistorySettings { RetentionDays = retentionDays }),
-        Options.Create(new PollingSettings { IntervalSeconds = pollIntervalSeconds }),
+        Options.Create(new PollingSettings { IntervalSeconds = pollIntervalSeconds, SlowIntervalSeconds = slowPollIntervalSeconds }),
         _time);
 
-    private void Record(StationSnapshot snapshot) => _history.Record(_tracker.Update(snapshot), snapshot);
+    private void Record(StationSnapshot snapshot, Energy? storedEnergy = null) => _history.Record(_tracker.Update(snapshot), snapshot, storedEnergy);
 
     private void RecordAfterInterval(Func<DateTimeOffset, StationSnapshot> read)
     {

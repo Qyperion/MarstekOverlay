@@ -264,6 +264,7 @@
   <data name="Details_Outages" xml:space="preserve"><value>Відключення</value></data>
   <data name="Details_Charts" xml:space="preserve"><value>Графіки</value></data>
   <data name="Details_BatteryAxis" xml:space="preserve"><value>Потужність батареї, Вт: заряджання — вище нуля, розряд — нижче</value></data>
+  <data name="Details_TemperatureAxis" xml:space="preserve"><value>Температура батареї, °C</value></data>
   <data name="Details_ChartMoment" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Details_ChartLoad" xml:space="preserve"><value>навантаження {0}</value></data>
   <data name="Details_ChartLoadWithMax" xml:space="preserve"><value>навантаження {0} (макс. {1})</value></data>
@@ -271,10 +272,18 @@
   <data name="Battery_Charging" xml:space="preserve"><value>заряджання {0}</value></data>
   <data name="Battery_Discharging" xml:space="preserve"><value>розряд {0}</value></data>
   <data name="Details_ChartBatteryIdle" xml:space="preserve"><value>батарея {0}</value></data>
+  <data name="Grid_Drawing" xml:space="preserve"><value>з мережі {0}</value></data>
+  <data name="Grid_Feeding" xml:space="preserve"><value>у мережу {0}</value></data>
+  <data name="Details_ChartGridIdle" xml:space="preserve"><value>мережа {0}</value></data>
+  <data name="Details_ChartTemperature" xml:space="preserve"><value>температура {0}</value></data>
+  <data name="Details_ChartEnergy" xml:space="preserve"><value>Енергія: {0}.</value></data>
+  <data name="Details_EnergySolar" xml:space="preserve"><value>від сонячних панелей {0}</value></data>
+  <data name="Details_EnergyLoad" xml:space="preserve"><value>на навантаження {0}</value></data>
   <data name="Details_ChartOnBattery" xml:space="preserve"><value>від батареї</value></data>
   <data name="Details_ChartLegend" xml:space="preserve"><value>Розрив лінії — час без замірів. Наведіть курсор на графік, щоб побачити значення в цей момент.</value></data>
   <data name="Details_LegendLoad" xml:space="preserve"><value>Навантаження, розряд батареї</value></data>
   <data name="Details_LegendCharge" xml:space="preserve"><value>Заряд, заряджання батареї</value></data>
+  <data name="Details_LegendTemperature" xml:space="preserve"><value>Температура батареї</value></data>
   <data name="Details_LegendLoadRange" xml:space="preserve"><value>Від найменшого до найбільшого заміру в точці</value></data>
   <data name="Details_LegendOnBattery" xml:space="preserve"><value>Робота від батареї</value></data>
   <data name="Details_CardStale" xml:space="preserve"><value>Станція перестала відповідати на цей запит.</value></data>

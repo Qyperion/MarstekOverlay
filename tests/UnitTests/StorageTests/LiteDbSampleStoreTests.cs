@@ -29,7 +29,15 @@ public class LiteDbSampleStoreTests
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        var onBattery = new StationSample(TakenAt + PollInterval, 99, new Power(-280.5), new Power(280.5), PowerSource.Battery);
+        var onBattery = new StationSample(
+            TakenAt + PollInterval,
+            98.7,
+            new Power(-280.5),
+            new Power(280.5),
+            PowerSource.Battery,
+            TemperatureCelsius: 26.5,
+            GridPower: Power.Zero,
+            new EnergyCounters(new Energy(17121), new Energy(35), new Energy(912.5), new Energy(1234)));
         var withoutReadings = new StationSample(TakenAt + PollInterval * 2, null, null, null, PowerSource.Unknown);
 
         using (var database = Open(directory))
@@ -46,6 +54,34 @@ public class LiteDbSampleStoreTests
 
         // Assert
         found.Should().Equal(OnMains, onBattery, withoutReadings);
+    }
+
+    [Fact]
+    public void FindSince_SampleStoredBeforeTheTemperatureGridAndCountersWereKept_ReadsThemAsUnknown()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        using var database = Open(directory);
+        var store = CreateStore(database);
+        store.Save(OnMains with
+        {
+            TemperatureCelsius = 24,
+            GridPower = new Power(-2450),
+            Counters = new EnergyCounters(new Energy(17121), new Energy(35), new Energy(912.5), new Energy(1234)),
+        });
+        var samples = database.Collection<BsonDocument>("samples");
+        var document = samples.FindAll().Single();
+
+        foreach (var field in new[] { "TemperatureCelsius", "GridWatts", "GridInputWattHours", "GridOutputWattHours", "LoadWattHours", "SolarWattHours" })
+            document.Remove(field).Should().BeTrue();
+
+        samples.Update(document);
+
+        // Act
+        var found = store.FindSince(TakenAt);
+
+        // Assert
+        found.Should().Equal(OnMains);
     }
 
     [Fact]

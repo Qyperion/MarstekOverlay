@@ -88,7 +88,7 @@ public static class DetailsPresenter
     public static string DescribeChart(HistoryChart chart, DateTimeOffset? pointer, DateTimeOffset now)
     {
         if (pointer is not { } moment || chart.ReadAt(moment) is not { } reading)
-            return OverlayPresenter.SummarizeLoad(chart);
+            return Phrases.Sentences(OverlayPresenter.SummarizeLoad(chart), DescribeEnergy(chart.Energy));
 
         return Phrases.Format(
             Strings.Details_ChartMoment,
@@ -97,6 +97,8 @@ public static class DetailsPresenter
                 DescribeLoad(reading),
                 Phrases.Format(Strings.Details_ChartCharge, reading.SocPercent is { } soc ? Units.Percent(soc) : StationSections.NoValue),
                 DescribeBattery(reading.BatteryPower),
+                DescribeGrid(reading.GridPower),
+                DescribeTemperature(reading.TemperatureCelsius),
                 reading.IsOnBattery ? Strings.Details_ChartOnBattery : null));
     }
 
@@ -128,6 +130,29 @@ public static class DetailsPresenter
     private static string DescribeBattery(Power? power) => power is { } known
         ? Phrases.BatteryPower(known) ?? Phrases.Format(Strings.Details_ChartBatteryIdle, Units.Format(Power.Zero))
         : Phrases.Format(Strings.Details_ChartBatteryIdle, StationSections.NoValue);
+
+    // Unlike the other lines it is left out rather than dashed: samples recorded before it was kept have none, and a
+    // station that is never asked about its battery has none at all.
+    private static string? DescribeTemperature(double? celsius) =>
+        celsius is { } known ? Phrases.Format(Strings.Details_ChartTemperature, Units.Celsius(known)) : null;
+
+    // Left out where not known, as the temperature is: samples recorded before it was kept have none.
+    private static string? DescribeGrid(Power? power) => power is { } known
+        ? Phrases.GridPower(known) ?? Phrases.Format(Strings.Details_ChartGridIdle, Units.Format(Power.Zero))
+        : null;
+
+    private static string? DescribeEnergy(EnergyTotals? energy) => energy is null
+        ? null
+        : Phrases.Format(
+            Strings.Details_ChartEnergy,
+            Phrases.Readings(
+                Counted(Strings.Grid_Drawing, energy.FromGrid),
+                Counted(Strings.Grid_Feeding, energy.ToGrid),
+                Counted(Strings.Details_EnergySolar, energy.Solar),
+                Counted(Strings.Details_EnergyLoad, energy.Load)));
+
+    private static string? Counted(string template, Energy? energy) =>
+        energy is { } known ? Phrases.Format(template, Units.Format(known)) : null;
 
     private static DateTimeOffset WeekStart(DateTimeOffset now) =>
         CalendarPeriods.WeekStart(now, TimeZoneInfo.Local, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);

@@ -39,6 +39,7 @@
         <Setter Property="ChargingFillBrush" Value="{StaticResource Brush.ChartChargeFill}"/>
         <Setter Property="DischargingBrush" Value="{StaticResource Brush.Info}"/>
         <Setter Property="DischargingFillBrush" Value="{StaticResource Brush.ChartLoadFill}"/>
+        <Setter Property="TemperatureBrush" Value="{StaticResource Brush.ChartTemperature}"/>
     </Style>
 
 </ResourceDictionary>

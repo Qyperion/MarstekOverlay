@@ -278,6 +278,7 @@
   <data name="Details_Outages" xml:space="preserve"><value>Outages</value></data>
   <data name="Details_Charts" xml:space="preserve"><value>Charts</value></data>
   <data name="Details_BatteryAxis" xml:space="preserve"><value>Battery power, W: charging above zero, discharging below</value></data>
+  <data name="Details_TemperatureAxis" xml:space="preserve"><value>Battery temperature, °C</value></data>
   <data name="Details_ChartMoment" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Details_ChartLoad" xml:space="preserve"><value>load {0}</value></data>
   <data name="Details_ChartLoadWithMax" xml:space="preserve"><value>load {0} (max {1})</value></data>
@@ -285,10 +286,18 @@
   <data name="Battery_Charging" xml:space="preserve"><value>charging {0}</value></data>
   <data name="Battery_Discharging" xml:space="preserve"><value>discharging {0}</value></data>
   <data name="Details_ChartBatteryIdle" xml:space="preserve"><value>battery {0}</value></data>
+  <data name="Grid_Drawing" xml:space="preserve"><value>from the grid {0}</value></data>
+  <data name="Grid_Feeding" xml:space="preserve"><value>to the grid {0}</value></data>
+  <data name="Details_ChartGridIdle" xml:space="preserve"><value>grid {0}</value></data>
+  <data name="Details_ChartTemperature" xml:space="preserve"><value>temperature {0}</value></data>
+  <data name="Details_ChartEnergy" xml:space="preserve"><value>Energy: {0}.</value></data>
+  <data name="Details_EnergySolar" xml:space="preserve"><value>from solar {0}</value></data>
+  <data name="Details_EnergyLoad" xml:space="preserve"><value>to the load {0}</value></data>
   <data name="Details_ChartOnBattery" xml:space="preserve"><value>on battery</value></data>
   <data name="Details_ChartLegend" xml:space="preserve"><value>A break in a line is a time without readings. Point at a chart to read the values at a moment.</value></data>
   <data name="Details_LegendLoad" xml:space="preserve"><value>Load, battery discharging</value></data>
   <data name="Details_LegendCharge" xml:space="preserve"><value>Charge, battery charging</value></data>
+  <data name="Details_LegendTemperature" xml:space="preserve"><value>Battery temperature</value></data>
   <data name="Details_LegendLoadRange" xml:space="preserve"><value>Lowest to highest reading of each point</value></data>
   <data name="Details_LegendOnBattery" xml:space="preserve"><value>Time on the battery</value></data>
   <data name="Details_CardStale" xml:space="preserve"><value>The station has stopped answering this request.</value></data>

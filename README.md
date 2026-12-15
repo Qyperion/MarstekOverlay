@@ -27,7 +27,7 @@ It suits best a station that works as an uninterruptible power supply: the load 
 - **Forecasts the runtime** — until the charge is down to the reserve, until the battery is full, or how long it would last if the mains failed now.
 - **Notifies through Windows** when the mains is lost or back, the charge comes down to a threshold, the battery is too hot or too cold, or the station stops answering.
 - **Keeps an outage journal** by month, with totals and an export to CSV.
-- **Draws charts** of the load, the charge and the battery power over up to a week.
+- **Draws charts** of the load, the charge, the battery power and its temperature over up to a week.
 - **Lives in the tray** as a battery icon that shows the charge, with a compact one-line view, click-through and always-on-top modes for the panel.
 - **Speaks English and Ukrainian.**
 - **Stays local**: no account, no cloud, nothing sent anywhere but to the station.
@@ -88,13 +88,13 @@ Each one comes once and is not repeated until its cause has gone. The kinds, the
 
 - **Station** — everything the station reports, as cards: energy system, battery, operating mode, device, Wi-Fi, Bluetooth, energy meter and solar inputs. A card whose data has stopped coming turns yellow.
 - **Outages** — the journal by month: start, end, duration, energy taken, change of charge, with totals for today, this week and this month. **Export to CSV…** saves a month as a file for Excel.
-- **Charts** — the load, the charge and the battery power over a period from an hour to a week.
+- **Charts** — the load, the charge, the battery power and the battery temperature over a period from an hour to a week. The charge is drawn to a tenth of a percent from the battery's own count, and the temperature is read every five minutes, with the battery details. Above the charts: the energy taken from the grid over the period, by the station's own counters, and at the moment under the pointer, the power at the grid port as well.
 
 <p align="center">
   <img src="docs/images/en/details-outages.png" alt="The Outages tab: totals and the journal of a month" width="720">
 </p>
 <p align="center">
-  <img src="docs/images/en/details-charts.png" alt="The Charts tab: load, charge and battery power" width="720">
+  <img src="docs/images/en/details-charts.png" alt="The Charts tab: load, charge, battery power and battery temperature" width="720">
 </p>
 
 <details>

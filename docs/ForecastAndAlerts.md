@@ -39,7 +39,7 @@ The time to full is linear. A station that slows down near 100% would make it op
 - `bat_capacity` from `Bat.GetStatus` is precise (0.1% steps) but arrives every 5 minutes;
 - `bat_soc` from `ES.GetStatus` arrives every 30 s but in whole percents — 51 Wh steps on a 5.12 kWh battery.
 
-The latest `bat_capacity` is the base. On each `ES.GetStatus` answer it is moved by battery power × elapsed time — divided by the discharge efficiency while discharging, multiplied by the charge efficiency while charging — and kept within ±1% of the present `bat_soc`. A new `Bat.GetStatus` answer replaces what has accumulated. Without `Bat.GetStatus` the estimate is `bat_soc × bat_cap`.
+The latest `bat_capacity` is the base. On each `ES.GetStatus` answer it is moved by battery power × elapsed time — divided by the discharge efficiency while discharging, multiplied by the charge efficiency while charging — and kept within ±1% of the present `bat_soc`. A new `Bat.GetStatus` answer replaces what has accumulated. Without `Bat.GetStatus` the estimate is `bat_soc × bat_cap`. The history keeps the same estimate as the charge of its samples, finer than `bat_soc` ([HistoryAndCharts.md](HistoryAndCharts.md)).
 
 The band is ±1% rather than the exact rounding rule because rounding may differ between firmwares; it also guards against a `bat_capacity` in other units. The panel row "Energy left" shows this estimate, not the raw `bat_capacity`.
 

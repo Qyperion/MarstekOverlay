@@ -397,6 +397,93 @@ public class DetailsPresenterTests : LocalizedTests
         text.Should().Be("yesterday 19:13: load 1172 W · charge 100% · battery 0 W");
     }
 
+    [Theory]
+    [InlineData(English)]
+    [InlineData(Ukrainian)]
+    public void DescribeChart_PointerWhereTheTemperatureIsKnown_NamesIt(string language)
+    {
+        // Arrange
+        Speak(language);
+        var chart = Chart(Sample(YesterdayEvening, loadWatts: 250, soc: 80, PowerSource.Mains) with { TemperatureCelsius = 26.4 });
+
+        // Act
+        var text = DetailsPresenter.DescribeChart(chart, pointer: YesterdayEvening, Now);
+
+        // Assert
+        text.Should().Be(Translated("yesterday 19:13: load 250 W · charge 80% · battery 0 W · temperature 26.4 °C"));
+    }
+
+    [Theory]
+    [InlineData(English)]
+    [InlineData(Ukrainian)]
+    public void DescribeChart_PointerWhereTheGridPortIsKnown_TellsWhichWayThePowerGoes(string language)
+    {
+        // Arrange
+        Speak(language);
+        var chart = Chart(Sample(YesterdayEvening, loadWatts: 250, soc: 80, PowerSource.Mains, batteryWatts: 2200) with { GridPower = new Power(-2450) });
+
+        // Act
+        var text = DetailsPresenter.DescribeChart(chart, pointer: YesterdayEvening, Now);
+
+        // Assert
+        text.Should().Be(Translated("yesterday 19:13: load 250 W · charge 80% · charging 2200 W · from the grid 2450 W"));
+    }
+
+    [Theory]
+    [InlineData(0.4, "grid 0 W")]
+    [InlineData(300, "to the grid 300 W")]
+    public void DescribeChart_GridPortFeedingOrAtRest_IsToldSo(double gridWatts, string expected)
+    {
+        // Arrange
+        var chart = Chart(Sample(YesterdayEvening, loadWatts: 250, soc: 100, PowerSource.Mains) with { GridPower = new Power(gridWatts) });
+
+        // Act
+        var text = DetailsPresenter.DescribeChart(chart, pointer: YesterdayEvening, Now);
+
+        // Assert
+        text.Should().Be($"yesterday 19:13: load 250 W · charge 100% · battery 0 W · {expected}");
+    }
+
+    [Theory]
+    [InlineData(English)]
+    [InlineData(Ukrainian)]
+    public void DescribeChart_NoPointerWithEnergyCounted_AddsTheEnergyToTheSummary(string language)
+    {
+        // Arrange
+        Speak(language);
+        var counted = new EnergyCounters(new Energy(17000), ToGrid: null, Load: null, Solar: null);
+        var chart = Chart(
+            Sample(YesterdayEvening, loadWatts: 200, soc: 100, PowerSource.Mains) with { Counters = counted },
+            Sample(YesterdayEvening + PollInterval, loadWatts: 300, soc: 100, PowerSource.Mains) with { Counters = counted with { FromGrid = new Energy(21210) } });
+
+        // Act
+        var text = DetailsPresenter.DescribeChart(chart, pointer: null, Now);
+
+        // Assert
+        text.Should().Be(Translated("Load on the backup output over 24 h: min 200 W · average 250 W · max 300 W. Energy: from the grid 4.21 kWh."));
+    }
+
+    [Fact]
+    public void DescribeChart_NoPointerWithEveryCounter_NamesEachOne()
+    {
+        // Arrange
+        var chart = Chart(
+            Sample(YesterdayEvening, loadWatts: 250, soc: 100, PowerSource.Mains) with
+            {
+                Counters = new EnergyCounters(new Energy(100), new Energy(200), new Energy(300), new Energy(400)),
+            },
+            Sample(YesterdayEvening + PollInterval, loadWatts: 250, soc: 100, PowerSource.Mains) with
+            {
+                Counters = new EnergyCounters(new Energy(110), new Energy(220), new Energy(330), new Energy(440)),
+            });
+
+        // Act
+        var text = DetailsPresenter.DescribeChart(chart, pointer: null, Now);
+
+        // Assert
+        text.Should().EndWith("Energy: from the grid 10 Wh · to the grid 20 Wh · from solar 40 Wh · to the load 30 Wh.");
+    }
+
     [Fact]
     public void DescribeChart_LineWithoutAValueThere_ShowsADash()
     {
@@ -445,5 +532,5 @@ public class DetailsPresenterTests : LocalizedTests
         new(at, soc, new Power(batteryWatts), new Power(loadWatts), source);
 
     private static HistoryChart Chart(params StationSample[] samples) =>
-        HistoryChart.Build(samples, Now - TimeSpan.FromHours(24), Now, columns: 800, longestBridgedGap: PollInterval * 4);
+        HistoryChart.Build(samples, Now - TimeSpan.FromHours(24), Now, columns: 800, longestBridgedGap: PollInterval * 4, longestTemperatureGap: TimeSpan.FromMinutes(17));
 }

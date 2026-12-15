@@ -322,6 +322,7 @@
                                            LoadTitle="{loc:Text Chart_LoadAxis}"
                                            ChargeTitle="{loc:Text Chart_ChargeAxis}"
                                            BatteryTitle="{loc:Text Details_BatteryAxis}"
+                                           TemperatureTitle="{loc:Text Details_TemperatureAxis}"
                                            AutomationProperties.Name="{loc:Text Settings_LoadChart}"/>
 
                 <StackPanel Grid.Row="3" Margin="0,6,0,0">
@@ -333,6 +334,10 @@
                         <StackPanel Style="{StaticResource Legend.Item}">
                             <Rectangle Style="{StaticResource Legend.Line}" Fill="{StaticResource Brush.Positive}"/>
                             <TextBlock Text="{loc:Text Details_LegendCharge}" FontSize="12"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Legend.Item}">
+                            <Rectangle Style="{StaticResource Legend.Line}" Fill="{StaticResource Brush.ChartTemperature}"/>
+                            <TextBlock Text="{loc:Text Details_LegendTemperature}" FontSize="12"/>
                         </StackPanel>
                         <StackPanel Style="{StaticResource Legend.Item}">
                             <Rectangle Style="{StaticResource Legend.Area}" Fill="{StaticResource Brush.ChartLoadRange}"/>

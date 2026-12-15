@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 
+using MarstekOverlay.LocalApi.Models;
 using MarstekOverlay.Monitoring;
 using MarstekOverlay.Monitoring.Alerts;
 using MarstekOverlay.Monitoring.Forecast;
@@ -197,6 +198,21 @@ public class StationPipelineTests
         // Assert
         _events.Should().Equal(StateChanged, StateChanged);
         _sampleStore.Samples.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Snapshot_BatteryCountKnown_RecordsTheChargeTheForecastTakesTheBatteryToHold()
+    {
+        // Arrange
+        using var pipeline = CreatePipeline();
+        var battery = new Reading<BatteryStatus>(new BatteryStatus { RemainingCapacity = new Energy(4480) }, Now);
+
+        // Act
+        Publish(StationReadings.OnBattery(Now, soc: 87) with { Battery = battery });
+
+        // Assert
+        (pipeline.Latest?.Forecast.StoredEnergy).Should().Be(new Energy(4480));
+        _sampleStore.Samples.Should().ContainSingle().Which.SocPercent.Should().Be(87.5);
     }
 
     [Fact]

@@ -7,10 +7,10 @@ using System.Windows.Media;
 namespace MarstekOverlay.Desktop.Controls;
 
 /// <summary>The charts of the details window on one time axis, each with a scale down its left side: the load
-/// with the band its samples kept within, the charge, and the battery power, which goes up from zero while
-/// charging and down while discharging. The pointer picks a moment, which is marked on every line and handed
-/// out through <see cref="Pointer"/> for its values to be worded. The pointer is drawn on a layer of its own, so
-/// that following the mouse does not build the lines again.</summary>
+/// with the band its samples kept within, the charge, the battery power, which goes up from zero while
+/// charging and down while discharging, and the battery temperature. The pointer picks a moment, which is marked
+/// on every line and handed out through <see cref="Pointer"/> for its values to be worded. The pointer is drawn
+/// on a layer of its own, so that following the mouse does not build the lines again.</summary>
 public sealed class HistoryChartView : ChartView
 {
     public static readonly DependencyProperty PointerProperty = DependencyProperty.Register(
@@ -29,6 +29,8 @@ public sealed class HistoryChartView : ChartView
     public static readonly DependencyProperty DischargingBrushProperty = Register<HistoryChartView, Brush>(nameof(DischargingBrush));
     public static readonly DependencyProperty DischargingFillBrushProperty = Register<HistoryChartView, Brush>(nameof(DischargingFillBrush));
     public static readonly DependencyProperty BatteryTitleProperty = Register<HistoryChartView, string>(nameof(BatteryTitle));
+    public static readonly DependencyProperty TemperatureBrushProperty = Register<HistoryChartView, Brush>(nameof(TemperatureBrush));
+    public static readonly DependencyProperty TemperatureTitleProperty = Register<HistoryChartView, string>(nameof(TemperatureTitle));
 
     private const double ScaleWidth = 46;
     private const double RightMargin = 10;
@@ -36,10 +38,12 @@ public sealed class HistoryChartView : ChartView
     private const double TimeAxisHeight = 20;
     private const double LowestPlot = 24;
 
-    // The load is what the window is opened for; the charge runs along a scale that needs no height to be read.
-    private const double LoadShare = 0.4;
-    private const double ChargeShare = 0.25;
-    private const int PlotCount = 3;
+    // The load is what the window is opened for; the charge and the temperature move slowly and need little
+    // height to be read.
+    private const double LoadShare = 0.35;
+    private const double ChargeShare = 0.2;
+    private const double BatteryShare = 0.25;
+    private const int PlotCount = 4;
 
     private const double LineThickness = 1.75;
     private const double PointerMarkRadius = 3.5;
@@ -110,6 +114,18 @@ public sealed class HistoryChartView : ChartView
         set => SetValue(BatteryTitleProperty, value);
     }
 
+    public Brush? TemperatureBrush
+    {
+        get => (Brush?)GetValue(TemperatureBrushProperty);
+        set => SetValue(TemperatureBrushProperty, value);
+    }
+
+    public string? TemperatureTitle
+    {
+        get => (string?)GetValue(TemperatureTitleProperty);
+        set => SetValue(TemperatureTitleProperty, value);
+    }
+
     protected override int VisualChildrenCount => 1;
 
     protected override ChartLettering Lettering => Letters;
@@ -150,7 +166,7 @@ public sealed class HistoryChartView : ChartView
         if (PlotsAt(RenderSize) is not { } plots)
             return;
 
-        var (load, charge, battery) = plots;
+        var (load, charge, battery, temperature) = plots;
 
         foreach (var plot in plots.All)
             drawing.DrawRectangle(BandBrush, null, plot);
@@ -158,6 +174,7 @@ public sealed class HistoryChartView : ChartView
         DrawTitle(drawing, LoadTitle, load);
         DrawTitle(drawing, ChargeTitle, charge);
         DrawTitle(drawing, BatteryTitle, battery);
+        DrawTitle(drawing, TemperatureTitle, temperature);
 
         if (DrawnChart is not { } chart)
             return;
@@ -165,6 +182,7 @@ public sealed class HistoryChartView : ChartView
         var loadCeiling = chart.LoadCeiling.Watts;
         var batteryFloor = chart.BatteryScale.Floor.Watts;
         var batteryCeiling = chart.BatteryScale.Ceiling.Watts;
+        var (temperatureFloor, temperatureCeiling) = chart.TemperatureScale;
 
         foreach (var plot in plots.All)
             DrawTimeOnBattery(drawing, chart, plot);
@@ -172,12 +190,16 @@ public sealed class HistoryChartView : ChartView
         DrawScale(drawing, load, ScaleFromZero, loadCeiling);
         DrawScale(drawing, charge, ScaleFromZero, FullChargePercent);
         DrawScale(drawing, battery, batteryFloor, batteryCeiling);
+        DrawScale(drawing, temperature, temperatureFloor, temperatureCeiling);
         DrawTimeAxis(drawing, chart, plots.All);
 
         DrawRanges(drawing, chart, chart.Load, load, ScaleFromZero, loadCeiling, LoadRangeBrush, LineThickness);
         DrawRuns(drawing, chart, Averages(chart.Load), load, ScaleFromZero, loadCeiling, LoadBrush, LoadFillBrush, LineThickness, load.Bottom);
         DrawRuns(drawing, chart, chart.Charge, charge, ScaleFromZero, FullChargePercent, ChargeBrush, ChargeFillBrush, LineThickness, charge.Bottom);
         DrawBatteryPower(drawing, chart, battery);
+
+        // No fill: the scale starts where the readings do, not at nothing.
+        DrawRuns(drawing, chart, chart.Temperature, temperature, temperatureFloor, temperatureCeiling, TemperatureBrush, fill: null, LineThickness, temperature.Bottom);
     }
 
     private void DrawPointerLayer()
@@ -199,11 +221,13 @@ public sealed class HistoryChartView : ChartView
 
         var loadHeight = Math.Round(height * LoadShare);
         var chargeHeight = Math.Round(height * ChargeShare);
+        var batteryHeight = Math.Round(height * BatteryShare);
         var load = new Rect(ScaleWidth, TitleHeight, width, loadHeight);
         var charge = new Rect(ScaleWidth, load.Bottom + TitleHeight, width, chargeHeight);
-        var battery = new Rect(ScaleWidth, charge.Bottom + TitleHeight, width, height - loadHeight - chargeHeight);
+        var battery = new Rect(ScaleWidth, charge.Bottom + TitleHeight, width, batteryHeight);
+        var temperature = new Rect(ScaleWidth, battery.Bottom + TitleHeight, width, height - loadHeight - chargeHeight - batteryHeight);
 
-        return new Plots(load, charge, battery);
+        return new Plots(load, charge, battery, temperature);
     }
 
     // Each direction is drawn in its own colour, cut off at zero. The cuts leave out the line's own thickness
@@ -242,7 +266,7 @@ public sealed class HistoryChartView : ChartView
 
     private void DrawPointer(DrawingContext drawing, HistoryChart chart, ChartReading reading, Plots plots)
     {
-        var (load, charge, battery) = plots;
+        var (load, charge, battery, temperature) = plots;
         var x = PlaceInTime(chart, reading.At, load);
 
         if (PointerPen() is { } pen)
@@ -264,6 +288,13 @@ public sealed class HistoryChartView : ChartView
                 PlaceInScale(flow.Watts, chart.BatteryScale.Floor.Watts, chart.BatteryScale.Ceiling.Watts, battery, LineThickness));
         }
 
+        if (reading.TemperatureCelsius is { } celsius)
+        {
+            Mark(
+                TemperatureBrush,
+                PlaceInScale(celsius, chart.TemperatureScale.FloorCelsius, chart.TemperatureScale.CeilingCelsius, temperature, LineThickness));
+        }
+
         void Mark(Brush? fill, double y) => drawing.DrawEllipse(fill, null, new Point(x, y), PointerMarkRadius, PointerMarkRadius);
     }
 
@@ -278,8 +309,8 @@ public sealed class HistoryChartView : ChartView
         return _pointerPen;
     }
 
-    private readonly record struct Plots(Rect Load, Rect Charge, Rect Battery)
+    private readonly record struct Plots(Rect Load, Rect Charge, Rect Battery, Rect Temperature)
     {
-        public Rect[] All => [Load, Charge, Battery];
+        public Rect[] All => [Load, Charge, Battery, Temperature];
     }
 }

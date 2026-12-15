@@ -2,9 +2,9 @@
 
 namespace MarstekOverlay.Monitoring.History;
 
-/// <summary>The load on the backup output, the charge and the battery power over a period, ready to be drawn:
-/// thinned to the width of the chart and cut into separate runs wherever nothing is known about the time in
-/// between.</summary>
+/// <summary>The load on the backup output, the charge, the battery power and its temperature over a period, ready
+/// to be drawn: thinned to the width of the chart and cut into separate runs wherever nothing is known about the
+/// time in between.</summary>
 public sealed record HistoryChart
 {
     public required DateTimeOffset From { get; init; }
@@ -20,10 +20,19 @@ public sealed record HistoryChart
     /// <summary>In watts, positive while charging.</summary>
     public IReadOnlyList<IReadOnlyList<ChartPoint>> Battery { get; init; } = [];
 
+    /// <summary>In degrees Celsius, the battery's; its points stand minutes apart, as it is read.</summary>
+    public IReadOnlyList<IReadOnlyList<ChartPoint>> Temperature { get; init; } = [];
+
+    /// <summary>In watts at the grid port, positive while feeding the grid; read under the pointer, not drawn.</summary>
+    public IReadOnlyList<IReadOnlyList<ChartPoint>> Grid { get; init; } = [];
+
     public IReadOnlyList<ChartSpan> OnBattery { get; init; } = [];
 
     /// <summary>Of every sample in the period rather than of the thinned points; nothing without samples.</summary>
     public LoadSummary? Summary { get; init; }
+
+    /// <summary>What the station's energy counters went up by over the period; nothing where none was read twice.</summary>
+    public EnergyTotals? Energy { get; init; }
 
     /// <summary>A round value somewhat above the highest load to scale the load to, so that the scale does not
     /// shift with every sample.</summary>
@@ -37,6 +46,8 @@ public sealed record HistoryChart
     /// line against zero.</summary>
     public BatteryScale BatteryScale { get; init; } = BatteryScale.Narrowest;
 
+    public TemperatureScale TemperatureScale { get; init; } = TemperatureScale.Indoors;
+
     /// <summary>How far from a point of a line its value still stands for a moment asked about: the width of
     /// a column or the longest gap a line is drawn across, whichever is longer.</summary>
     public TimeSpan PointReach { get; init; }
@@ -45,12 +56,14 @@ public sealed record HistoryChart
     /// <param name="columns">How many points across the chart are worth drawing; samples that fall into one
     /// column are averaged.</param>
     /// <param name="longestBridgedGap">Samples further apart are not joined by a line.</param>
+    /// <param name="longestTemperatureGap">Temperatures further apart are not joined either.</param>
     public static HistoryChart Build(
         IReadOnlyList<StationSample> samples,
         DateTimeOffset from,
         DateTimeOffset to,
         int columns,
-        TimeSpan longestBridgedGap)
+        TimeSpan longestBridgedGap,
+        TimeSpan longestTemperatureGap)
     {
         if (to <= from || columns <= 0)
             return new HistoryChart { From = from, To = to };
@@ -60,6 +73,8 @@ public sealed record HistoryChart
         var summary = Summarize(shown);
         var battery = ChartLines.Averages(
             ChartLines.Trace(shown, sample => sample.BatteryPower?.Watts, from, columnWidth, longestBridgedGap));
+        var temperature = ChartLines.Averages(
+            ChartLines.Trace(shown, sample => sample.TemperatureCelsius, from, columnWidth, longestBridgedGap, longestTemperatureGap));
 
         return new HistoryChart
         {
@@ -68,11 +83,15 @@ public sealed record HistoryChart
             Load = ChartLines.Trace(shown, sample => sample.BackupOutputPower?.Watts, from, columnWidth, longestBridgedGap),
             Charge = ChartLines.Averages(ChartLines.Trace(shown, sample => sample.SocPercent, from, columnWidth, longestBridgedGap)),
             Battery = battery,
+            Temperature = temperature,
+            Grid = ChartLines.Averages(ChartLines.Trace(shown, sample => sample.GridPower?.Watts, from, columnWidth, longestBridgedGap)),
             OnBattery = ChartLines.BatterySpans(shown, longestBridgedGap),
             Summary = summary,
+            Energy = EnergyTotals.Over(shown),
             LoadCeiling = summary is { Max.Watts: var highest } ? PowerCeiling.Above(highest) : PowerCeiling.Lowest,
             ChargeScale = ChargeScale.Around(shown.Select(sample => sample.SocPercent).OfType<double>().ToList()),
             BatteryScale = BatteryScale.Around([.. battery.SelectMany(run => run).Select(point => point.Value)]),
+            TemperatureScale = TemperatureScale.Around([.. temperature.SelectMany(run => run).Select(point => point.Value)]),
             PointReach = columnWidth > longestBridgedGap ? columnWidth : longestBridgedGap,
         };
     }
@@ -85,6 +104,7 @@ public sealed record HistoryChart
         var load = Nearest(Load, column => column.At, moment);
         var charge = Nearest(Charge, point => point.At, moment);
         var battery = Nearest(Battery, point => point.At, moment);
+        var grid = Nearest(Grid, point => point.At, moment);
 
         if ((load?.AveragePoint ?? charge ?? battery) is not { } point)
             return null;
@@ -95,7 +115,9 @@ public sealed record HistoryChart
             load is { } range ? new Power(range.Max) : null,
             charge?.Value,
             battery is { } flow ? new Power(flow.Value) : null,
-            OnBattery.Any(span => span.From <= point.At && point.At <= span.To));
+            OnBattery.Any(span => span.From <= point.At && point.At <= span.To),
+            TemperatureAt(point.At),
+            grid is { } port ? new Power(port.Value) : null);
     }
 
     private static LoadSummary? Summarize(IReadOnlyList<StationSample> samples)
@@ -105,6 +127,27 @@ public sealed record HistoryChart
         return loads.Count > 0
             ? new LoadSummary(new Power(loads.Min()), new Power(loads.Average()), new Power(loads.Max()))
             : null;
+    }
+
+    // The temperature is read minutes apart: between two of its points the line is read where it passes, so that
+    // the moment shows what is drawn there.
+    private double? TemperatureAt(DateTimeOffset moment)
+    {
+        foreach (var run in Temperature)
+        {
+            for (var index = 1; index < run.Count; index++)
+            {
+                var (before, after) = (run[index - 1], run[index]);
+                if (moment < before.At || moment > after.At)
+                    continue;
+
+                var span = after.At - before.At;
+
+                return span > TimeSpan.Zero ? before.Value + (after.Value - before.Value) * ((moment - before.At) / span) : before.Value;
+            }
+        }
+
+        return Nearest(Temperature, point => point.At, moment)?.Value;
     }
 
     private T? Nearest<T>(IReadOnlyList<IReadOnlyList<T>> runs, Func<T, DateTimeOffset> placeOf, DateTimeOffset moment)
