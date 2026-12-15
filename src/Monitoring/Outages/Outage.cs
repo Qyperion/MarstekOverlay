@@ -37,4 +37,8 @@ public sealed record Outage
 
     /// <summary>False for an outage seen only in part, which lasted longer than <see cref="Duration"/> tells.</summary>
     public bool IsWhollyObserved => IsStartObserved && (IsOngoing || IsEndObserved);
+
+    /// <summary>Whether this is the period on the battery that the tracker dates by <paramref name="since"/>. A
+    /// stored outage keeps its start to the millisecond only, while the tracker keeps the moment as it was read.</summary>
+    public bool BeganAt(DateTimeOffset? since) => since?.AsStored == StartedAt.AsStored;
 }

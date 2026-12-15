@@ -90,7 +90,7 @@ public sealed class AlertMonitor
             {
                 PowerSource.Battery => new MainsLostAlert(soc),
                 PowerSource.Mains => new MainsRestoredAlert(
-                    latestOutage is { IsOngoing: false } outage && outage.StartedAt == change.Previous.Since ? outage : null,
+                    latestOutage is { IsOngoing: false } outage && outage.BeganAt(change.Previous.Since) ? outage : null,
                     soc),
                 _ => null,
             };

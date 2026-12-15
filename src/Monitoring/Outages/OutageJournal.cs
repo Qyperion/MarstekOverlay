@@ -67,7 +67,7 @@ public sealed class OutageJournal
             GridEnergyCounters.Of(reading.Value));
         var since = supply.Source == PowerSource.Battery ? supply.Since : null;
 
-        if (Ongoing is { } ongoing && ongoing.StartedAt != since)
+        if (Ongoing is { } ongoing && !ongoing.BeganAt(since))
         {
             LatestFinished = _store.Save(Finish(ongoing, supply));
             Ongoing = null;

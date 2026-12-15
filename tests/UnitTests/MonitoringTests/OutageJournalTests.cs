@@ -116,6 +116,27 @@ public class OutageJournalTests
     }
 
     [Fact]
+    public void Record_AnswersBetweenMilliseconds_KeepsOneOutage()
+    {
+        // Arrange
+        _time.Advance(TimeSpan.FromTicks(1234));
+        Record(StationReadings.Charging(Now, soc: 80));
+
+        // Act
+        for (var poll = 0; poll < 10; poll++)
+            RecordAfterInterval(at => StationReadings.OnBattery(at, loadWatts: 300, soc: 80));
+
+        // Assert
+        var outage = _journal.Ongoing;
+        outage.Should().NotBeNull();
+        _store.Outages.Should().Equal(outage);
+        _journal.LatestFinished.Should().BeNull();
+        outage.Duration.Should().Be(PollClock.Interval * 9);
+        // 300 W over the nine intervals since the first answer on the battery.
+        outage.ConsumedEnergy.WattHours.Should().BeApproximately(22.5, WattHourPrecision);
+    }
+
+    [Fact]
     public void Record_ReadingOlderThanTheLatest_LeavesTheOngoingOutageAsItWas()
     {
         // Arrange

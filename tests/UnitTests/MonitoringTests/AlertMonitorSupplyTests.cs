@@ -64,6 +64,24 @@ public class AlertMonitorSupplyTests : AlertMonitorTests
     }
 
     [Fact]
+    public void Update_MainsBackAfterAnOutageThatBeganBetweenMilliseconds_TellsOfTheOutageThatEnded()
+    {
+        // Arrange
+        Time.Advance(TimeSpan.FromTicks(1234));
+        Update(StationReadings.Charging(Now, soc: 90));
+        for (var poll = 0; poll < 3; poll++)
+            UpdateAfterInterval(at => StationReadings.OnBattery(at, soc: 89));
+
+        // Act
+        var report = UpdateAfterInterval(at => StationReadings.Charging(at, soc: 89));
+
+        // Assert
+        var restored = report.Raised.Should().ContainSingle().Which.Should().BeOfType<MainsRestoredAlert>().Subject;
+        restored.Outage.Should().NotBeNull().And.Be(Steps.Journal.LatestFinished);
+        restored.Outage.Duration.Should().Be(PollClock.Interval * 3);
+    }
+
+    [Fact]
     public void Update_AlreadyOnBatteryAtLaunch_TellsOnceThatTheStationWasFoundSo()
     {
         // Act
