@@ -8,7 +8,7 @@
     <UseWindowsForms>true</UseWindowsForms>
 
     <AssemblyName>MarstekOverlay</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Marstek Overlay</Product>
     <Authors>Qyperion</Authors>
     <Copyright>Copyright © 2026 Qyperion</Copyright>
