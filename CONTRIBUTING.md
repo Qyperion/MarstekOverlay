@@ -39,6 +39,6 @@ The second command keeps the app's settings and history in a folder of its own, 
 
 ## Pull requests
 
-For anything larger than a fix, open an issue first, so that the direction is agreed before the work is done. One topic per pull request; the `CI` workflow builds it and runs the tests.
+For anything larger than a fix, open an issue first, so that the direction is agreed before the work is done. Open the pull request against `develop`, where fixes and features gather until the next release; `main` holds what was released. One topic per pull request; the `CI` workflow builds it and runs the tests.
 
 Contributions are accepted under the [MIT licence](LICENSE) of the project.
